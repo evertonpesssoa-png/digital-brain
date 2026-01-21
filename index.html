@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Digital Brain</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        font-family: 'Courier New', Courier, monospace;
+        user-select: none;
+      }
+
+      html,
+      body {
+        background-color: #111925;
+        overflow: hidden;
+      }
+
+      canvas#three {
+        position: fixed;
+        top: 0;
+        left: 0;
+        outline: none;
+        opacity: 0;
+        transition: opacity 1s ease;
+      }
+
+      #loader-container {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        padding-left: 60px;
+        padding-right: 60px;
+        background: #000;
+        opacity: 1;
+        transition: opacity 1s ease;
+        z-index: 1000;
+        box-sizing: border-box;
+      }
+
+      #terminal-output {
+        width: 100%;
+        max-width: 600px;
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 15px;
+        line-height: 1.8;
+        margin-bottom: 24px;
+      }
+
+      .terminal-line {
+        opacity: 0;
+        animation: fadeIn 0.3s ease forwards;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .terminal-line.dim {
+        color: rgba(255, 255, 255, 0.3);
+      }
+
+      .terminal-prompt {
+        color: rgba(255, 255, 255, 0.5);
+        margin-right: 8px;
+        flex-shrink: 0;
+      }
+
+      .terminal-cursor {
+        display: inline-block;
+        width: 9px;
+        height: 17px;
+        background: rgba(255, 255, 255, 0.7);
+        margin-left: 4px;
+        animation: blink 1s step-end infinite;
+        flex-shrink: 0;
+      }
+
+      @keyframes fadeIn {
+        to { opacity: 1; }
+      }
+
+      @keyframes blink {
+        0%, 50% { opacity: 1; }
+        51%, 100% { opacity: 0; }
+      }
+
+      #progress-container {
+        width: 100%;
+        max-width: 600px;
+        position: relative;
+      }
+
+      #progress-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      #progress-bracket-left,
+      #progress-bracket-right {
+        color: rgba(255, 255, 255, 0.4);
+        font-size: 15px;
+        flex-shrink: 0;
+      }
+
+      #progress {
+        flex: 1;
+        height: 1px;
+        background: rgba(255, 255, 255, 0.1);
+        position: relative;
+        overflow: hidden;
+        min-width: 0;
+      }
+
+      #bar {
+        width: 0;
+        height: 100%;
+        background: #fff;
+        transition: width 0.15s linear;
+        box-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+      }
+
+      #progress-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 12px;
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 13px;
+        gap: 12px;
+      }
+
+      #progress-status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+        min-width: 0;
+      }
+
+      #progress-text {
+        white-space: nowrap;
+      }
+
+      #progress-percent {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        flex-shrink: 0;
+      }
+
+      /* Mobile responsive */
+      @media (max-width: 768px) {
+        #loader-container {
+          padding-left: 24px;
+          padding-right: 24px;
+        }
+
+        #terminal-output {
+          font-size: 13px;
+          line-height: 1.6;
+          margin-bottom: 20px;
+        }
+
+        .terminal-cursor {
+          width: 7px;
+          height: 15px;
+        }
+
+        #progress-bracket-left,
+        #progress-bracket-right {
+          font-size: 13px;
+        }
+
+        #progress-wrapper {
+          gap: 8px;
+        }
+
+        #progress-info {
+          font-size: 11px;
+          margin-top: 10px;
+          gap: 8px;
+        }
+
+        #progress-percent {
+          font-size: 11px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        #loader-container {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+
+        #terminal-output {
+          font-size: 12px;
+          line-height: 1.5;
+          margin-bottom: 16px;
+        }
+
+        .terminal-cursor {
+          width: 6px;
+          height: 14px;
+        }
+
+        #progress-bracket-left,
+        #progress-bracket-right {
+          font-size: 12px;
+        }
+
+        #progress-wrapper {
+          gap: 6px;
+        }
+
+        #progress-info {
+          font-size: 10px;
+          margin-top: 8px;
+          gap: 6px;
+        }
+
+        #progress-percent {
+          font-size: 10px;
+        }
+
+        .terminal-prompt {
+          margin-right: 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    
+    <div id="loader-container">
+      <div id="terminal-output">
+        <div class="terminal-line dim"><span class="terminal-prompt">$</span>init neural_network</div>
+        <div class="terminal-line dim"><span class="terminal-prompt">></span>loading core modules...</div>
+        <div class="terminal-line dim"><span class="terminal-prompt">></span>initializing renderer...</div>
+        <div class="terminal-line"><span class="terminal-prompt">></span><span id="current-status">loading assets</span><span class="terminal-cursor"></span>...</div>
+      </div>
+      
+      <div id="progress-container">
+        <div id="progress-wrapper">
+          <span id="progress-bracket-left">[</span>
+          <div id="progress">
+            <div id="bar"></div>
+          </div>
+          <span id="progress-bracket-right">]</span>
+        </div>
+        <div id="progress-info">
+          <div id="progress-status">
+            <span id="progress-text">LOADING</span>
+          </div>
+          <div id="progress-percent">000%</div>
+        </div>
+      </div>
+    </div>
+    
+    <canvas id="three"></canvas>
+    <script type="module" src="/src/index.js"></script>
+  </body>
+</html>

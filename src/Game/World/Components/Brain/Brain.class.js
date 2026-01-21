@@ -1,0 +1,621 @@
+import * as THREE from 'three';
+import Game from '../../../Game.class';
+import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js';
+import * as MATH from '../../../Utils/Math.class';
+import vertexShaderGrooveParticles from '../../../../Shaders/particles/groove.vert.glsl';
+import fragmentShaderGrooveParticles from '../../../../Shaders/particles/groove.frag.glsl';
+import vertexShaderBrain from '../../../../Shaders/brain/brain.vert.glsl';
+import fragmentShaderBrain from '../../../../Shaders/brain/brain.frag.glsl';
+import NeuralThreads from './NeuralThreads.class';
+console.log(MATH);
+
+export default class Brain {
+  constructor() {
+    this.game = Game.getInstance();
+    this.scene = this.game.scene;
+    this.debug = this.game.debug;
+    this.time = this.game.time;
+
+    this.modelResource = this.game.resources.items.brainModel;
+
+    this.outset = 0.003;
+    this.redThreshold = 0.5;
+    this.grooveAnimationSpeed = 1.0;
+    this.targetParticleCount = 7000;
+    this.isReady = false;
+
+    this.setMaterial();
+    this.setModelInstance();
+  }
+
+  async initialize(onProgress) {
+    await this.setupSurfaceSampling(onProgress);
+    this.neuralThreads = new NeuralThreads();
+    this.setupDebug();
+    this.isReady = true;
+    return this;
+  }
+
+  setMaterial() {
+    this.material = new THREE.ShaderMaterial({
+      vertexShader: vertexShaderBrain,
+      fragmentShader: fragmentShaderBrain,
+      uniforms: {
+        uBaseColor: { value: new THREE.Color(0x3b535c) },
+        uFresnelColor: { value: new THREE.Color(0xa8b2b8) },
+        uFresnelPower: { value: 2.5 },
+        uFresnelIntensity: { value: 1.2 },
+      },
+      side: THREE.FrontSide,
+      depthWrite: true,
+      depthTest: true,
+    });
+  }
+
+  setModelInstance() {
+    this.brain = this.modelResource.scene;
+
+    this.brain.traverse((child) => {
+      if (child.isMesh) {
+        child.material = this.material;
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+
+    this.scene.add(this.brain);
+  }
+
+  buildRedVertexSet() {
+    const geometry = this.brainMesh.geometry;
+    const colorAttr = geometry.getAttribute('color');
+
+    if (!colorAttr) {
+      console.warn('No vertex color attribute found');
+      return new Set();
+    }
+
+    const redVertices = new Set();
+
+    for (let i = 0; i < colorAttr.count; i++) {
+      const r = colorAttr.getX(i);
+      const g = colorAttr.getY(i);
+      const b = colorAttr.getZ(i);
+
+      if (r > this.redThreshold && r > g * 1.5 && r > b * 1.5) {
+        redVertices.add(i);
+      }
+    }
+
+    return redVertices;
+  }
+
+  async setupSurfaceSampling(onProgress) {
+    if (this.grooveParticles) {
+      this.scene.remove(this.grooveParticles);
+      this.grooveParticles = null;
+    }
+    if (this.grooveParticlesGeometry) {
+      this.grooveParticlesGeometry.dispose();
+      this.grooveParticlesGeometry = null;
+    }
+    if (this.grooveParticlesMaterial) {
+      this.grooveParticlesMaterial.dispose();
+      this.grooveParticlesMaterial = null;
+    }
+
+    this.brainMesh = null;
+
+    this.brain.traverse((child) => {
+      if (child.isMesh && child.geometry && !this.brainMesh) {
+        this.brainMesh = child;
+      }
+    });
+
+    if (!this.brainMesh) {
+      console.warn('No mesh found for surface sampling');
+      return;
+    }
+
+    const geometry = this.brainMesh.geometry;
+    const colorAttr = geometry.getAttribute('color');
+
+    if (!colorAttr) {
+      console.warn('No vertex color attribute found on mesh');
+      return;
+    }
+
+    const redVertices = this.buildRedVertexSet();
+
+    if (redVertices.size === 0) {
+      console.warn('No red vertices found!');
+      return;
+    }
+
+    const targetParticleCount = this.targetParticleCount;
+    const maxAttempts = targetParticleCount * 5;
+
+    this.sampler = new MeshSurfaceSampler(this.brainMesh)
+      .setWeightAttribute(null)
+      .build();
+
+    this.sampledData = [];
+    const tempPosition = new THREE.Vector3();
+    const tempNormal = new THREE.Vector3();
+    const posAttr = geometry.getAttribute('position');
+
+    const vertexPositions = [];
+    for (let i = 0; i < posAttr.count; i++) {
+      vertexPositions.push(new THREE.Vector3().fromBufferAttribute(posAttr, i));
+    }
+
+    let attempts = 0;
+    const batchSize = 500;
+
+    if (onProgress) {
+      onProgress(0);
+    }
+
+    const samplingWeight = 0.8;
+    const geometryWeight = 0.2;
+
+    while (
+      this.sampledData.length < targetParticleCount &&
+      attempts < maxAttempts
+    ) {
+      for (
+        let batch = 0;
+        batch < batchSize &&
+        attempts < maxAttempts &&
+        this.sampledData.length < targetParticleCount;
+        batch++
+      ) {
+        this.sampler.sample(tempPosition, tempNormal);
+        attempts++;
+
+        let closestIndex = 0;
+        let closestDist = Infinity;
+
+        for (let v = 0; v < vertexPositions.length; v++) {
+          const dist = vertexPositions[v].distanceToSquared(tempPosition);
+          if (dist < closestDist) {
+            closestDist = dist;
+            closestIndex = v;
+
+            if (dist < 0.0001 && redVertices.has(v)) {
+              break;
+            }
+          }
+        }
+
+        if (!redVertices.has(closestIndex)) continue;
+
+        this.sampledData.push({
+          vertexIndex: closestIndex,
+          offset: tempPosition.clone().sub(vertexPositions[closestIndex]),
+          normal: tempNormal.clone(),
+          random: MATH.random(),
+          size: MATH.random() * 0.5 + 0.5,
+        });
+      }
+
+      if (onProgress) {
+        const samplingProgress = Math.min((attempts / maxAttempts) * 100, 100);
+        const weightedProgress = samplingProgress * samplingWeight;
+        onProgress(weightedProgress);
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+
+    this.grooveParticlesCount = this.sampledData.length;
+
+    if (this.grooveParticlesCount === 0) {
+      console.warn('No particles created! Check vertex colors and threshold.');
+      if (onProgress) {
+        onProgress(100);
+      }
+      return;
+    }
+
+    const baseProgress = samplingWeight * 100;
+
+    if (onProgress) onProgress(baseProgress + geometryWeight * 100 * 0.1);
+
+    const positions = new Float32Array(this.grooveParticlesCount * 3);
+    const randoms = new Float32Array(this.grooveParticlesCount);
+    const sizes = new Float32Array(this.grooveParticlesCount);
+
+    for (let i = 0; i < this.grooveParticlesCount; i++) {
+      randoms[i] = this.sampledData[i].random;
+      sizes[i] = this.sampledData[i].size;
+    }
+
+    if (onProgress) onProgress(baseProgress + geometryWeight * 100 * 0.3);
+
+    this.grooveParticlesGeometry = new THREE.BufferGeometry();
+    this.grooveParticlesGeometry.setAttribute(
+      'position',
+      new THREE.BufferAttribute(positions, 3),
+    );
+    this.grooveParticlesGeometry.setAttribute(
+      'aRandom',
+      new THREE.BufferAttribute(randoms, 1),
+    );
+    this.grooveParticlesGeometry.setAttribute(
+      'aSize',
+      new THREE.BufferAttribute(sizes, 1),
+    );
+
+    if (onProgress) onProgress(baseProgress + geometryWeight * 100 * 0.6);
+
+    this.grooveParticlesMaterial = new THREE.ShaderMaterial({
+      vertexShader: vertexShaderGrooveParticles,
+      fragmentShader: fragmentShaderGrooveParticles,
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uSize: { value: 50.0 },
+        uColor1: { value: new THREE.Color(0xd8ac73) },
+        uColor2: { value: new THREE.Color(0x925d20) },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+        uTexture: { value: this.game.resources.items.particlesTexture },
+      },
+    });
+
+    this.grooveParticles = new THREE.Points(
+      this.grooveParticlesGeometry,
+      this.grooveParticlesMaterial,
+    );
+    this.grooveParticles.frustumCulled = false;
+
+    this.scene.add(this.grooveParticles);
+
+    if (onProgress) onProgress(baseProgress + geometryWeight * 100 * 0.85);
+
+    this.updateGrooveParticlesPositions();
+
+    if (onProgress) {
+      onProgress(100);
+    }
+  }
+
+  updateGrooveParticlesPositions() {
+    if (
+      !this.brainMesh ||
+      !this.grooveParticlesGeometry ||
+      !this.grooveParticles
+    )
+      return;
+
+    const positionAttribute =
+      this.grooveParticlesGeometry.getAttribute('position');
+    const posAttr = this.brainMesh.geometry.getAttribute('position');
+
+    this.brainMesh.updateMatrixWorld(true);
+
+    for (let i = 0; i < this.grooveParticlesCount; i++) {
+      const data = this.sampledData[i];
+
+      const basePos = new THREE.Vector3().fromBufferAttribute(
+        posAttr,
+        data.vertexIndex,
+      );
+
+      const finalPos = basePos
+        .add(data.offset)
+        .add(data.normal.clone().multiplyScalar(this.outset));
+
+      finalPos.applyMatrix4(this.brainMesh.matrixWorld);
+
+      positionAttribute.array[i * 3] = finalPos.x;
+      positionAttribute.array[i * 3 + 1] = finalPos.y;
+      positionAttribute.array[i * 3 + 2] = finalPos.z;
+    }
+
+    positionAttribute.needsUpdate = true;
+  }
+
+  setupDebug() {
+    if (!this.debug) return;
+
+    if (this.grooveParticlesMaterial) {
+      this.debug.add(
+        this,
+        'targetParticleCount',
+        {
+          min: 100,
+          max: 50000,
+          step: 100,
+          label: 'Particle Density',
+          onChange: async () => {
+            await this.setupSurfaceSampling();
+          },
+        },
+        'Groove Particles',
+      );
+
+      this.debug.add(
+        this.grooveParticlesMaterial.uniforms.uSize,
+        'value',
+        {
+          min: 1.0,
+          max: 200.0,
+          step: 1.0,
+          label: 'Particle Size',
+        },
+        'Groove Particles',
+      );
+
+      this.debug.add(
+        this,
+        'outset',
+        {
+          min: 0.0,
+          max: 0.05,
+          step: 0.001,
+          label: 'Outset Distance',
+          onChange: () => {
+            this.updateGrooveParticlesPositions();
+          },
+        },
+        'Groove Particles',
+      );
+
+      this.debug.add(
+        this.grooveParticlesMaterial.uniforms.uColor1,
+        'value',
+        {
+          color: true,
+          label: 'Color 1',
+        },
+        'Groove Particles',
+      );
+
+      this.debug.add(
+        this.grooveParticlesMaterial.uniforms.uColor2,
+        'value',
+        {
+          color: true,
+          label: 'Color 2',
+        },
+        'Groove Particles',
+      );
+
+      this.debug.add(
+        this,
+        'grooveAnimationSpeed',
+        {
+          min: 0.0,
+          max: 5.0,
+          step: 0.1,
+          label: 'Animation Speed',
+        },
+        'Groove Particles',
+      );
+
+      this.debug.add(
+        this,
+        'redThreshold',
+        {
+          min: 0.0,
+          max: 1.0,
+          step: 0.05,
+          label: 'Red Threshold',
+          onChange: async () => {
+            await this.setupSurfaceSampling();
+          },
+        },
+        'Groove Particles',
+      );
+
+      const particleSettings = {
+        visible: true,
+        depthWrite: false,
+        blending: 'Additive',
+      };
+
+      this.debug.add(
+        particleSettings,
+        'visible',
+        {
+          label: 'Particles Visible',
+          onChange: (value) => {
+            if (this.grooveParticles) {
+              this.grooveParticles.visible = value;
+            }
+          },
+        },
+        'Groove Particles',
+      );
+
+      this.debug.add(
+        particleSettings,
+        'depthWrite',
+        {
+          label: 'Depth Write',
+          onChange: (value) => {
+            this.grooveParticlesMaterial.depthWrite = value;
+            this.grooveParticlesMaterial.needsUpdate = true;
+          },
+        },
+        'Groove Particles',
+      );
+
+      const blendingModes = {
+        Normal: THREE.NormalBlending,
+        Additive: THREE.AdditiveBlending,
+        Subtractive: THREE.SubtractiveBlending,
+        Multiply: THREE.MultiplyBlending,
+      };
+
+      this.debug.add(
+        particleSettings,
+        'blending',
+        {
+          options: Object.keys(blendingModes),
+          label: 'Blending Mode',
+          onChange: (value) => {
+            this.grooveParticlesMaterial.blending = blendingModes[value];
+            this.grooveParticlesMaterial.needsUpdate = true;
+          },
+        },
+        'Groove Particles',
+      );
+    }
+
+    this.debug.add(
+      this.material.uniforms.uBaseColor,
+      'value',
+      {
+        color: true,
+        label: 'Base Color',
+      },
+      'Brain',
+    );
+
+    this.debug.add(
+      this.material.uniforms.uFresnelColor,
+      'value',
+      {
+        color: true,
+        label: 'Fresnel/Rim Color',
+      },
+      'Brain',
+    );
+
+    this.debug.add(
+      this.material.uniforms.uFresnelPower,
+      'value',
+      {
+        min: 0.5,
+        max: 8.0,
+        step: 0.1,
+        label: 'Fresnel Power',
+      },
+      'Brain',
+    );
+
+    this.debug.add(
+      this.material.uniforms.uFresnelIntensity,
+      'value',
+      {
+        min: 0.0,
+        max: 3.0,
+        step: 0.1,
+        label: 'Fresnel Intensity',
+      },
+      'Brain',
+    );
+
+    if (this.game.renderer && this.game.renderer.rendererInstance) {
+      const renderer = this.game.renderer.rendererInstance;
+
+      this.debug.add(
+        renderer,
+        'toneMappingExposure',
+        {
+          min: 0.1,
+          max: 5.0,
+          step: 0.05,
+          label: 'Exposure',
+        },
+        'Brain',
+      );
+    }
+
+    const materialSettings = {
+      wireframe: false,
+      visible: true,
+      grooveParticlesVisible: true,
+      castShadow: true,
+      receiveShadow: true,
+    };
+
+    this.debug.add(
+      materialSettings,
+      'wireframe',
+      {
+        label: 'Wireframe',
+        onChange: (value) => {
+          this.material.wireframe = value;
+        },
+      },
+      'Brain',
+    );
+
+    this.debug.add(
+      materialSettings,
+      'visible',
+      {
+        label: 'Brain Visible',
+        onChange: (value) => {
+          this.brain.visible = value;
+        },
+      },
+      'Brain',
+    );
+
+    this.debug.add(
+      materialSettings,
+      'castShadow',
+      {
+        label: 'Cast Shadows',
+        onChange: (value) => {
+          this.brain.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = value;
+            }
+          });
+        },
+      },
+      'Brain',
+    );
+
+    this.debug.add(
+      materialSettings,
+      'receiveShadow',
+      {
+        label: 'Receive Shadows',
+        onChange: (value) => {
+          this.brain.traverse((child) => {
+            if (child.isMesh) {
+              child.receiveShadow = value;
+            }
+          });
+        },
+      },
+      'Brain',
+    );
+  }
+
+  update() {
+    if (this.grooveParticlesMaterial) {
+      this.grooveParticlesMaterial.uniforms.uTime.value +=
+        this.time.delta * 0.001 * this.grooveAnimationSpeed;
+    }
+
+    if (this.grooveParticles && this.brainMesh) {
+      this.updateGrooveParticlesPositions();
+    }
+
+    if (this.neuralThreads) {
+      this.neuralThreads.update();
+    }
+  }
+
+  dispose() {
+    if (this.grooveParticlesGeometry) {
+      this.grooveParticlesGeometry.dispose();
+    }
+    if (this.grooveParticlesMaterial) {
+      this.grooveParticlesMaterial.dispose();
+    }
+    if (this.neuralThreads) {
+      this.neuralThreads.dispose();
+    }
+  }
+}

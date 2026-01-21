@@ -1,0 +1,19 @@
+Interactivity ideas (pick the ones you want)
+
+- Hover highlight — brighten/scale the nearest neuron (Points) when pointer is near.
+
+- Click spike / pulse — trigger a travelling glow along connections or a local pulse on a node.
+
+- Pointer force — pointer attracts/repels nearby particles (soft physics).
+
+- Drag nodes — click+drag to move a neuron (use position update + optionally pin to cursor).
+
+- Selection + info — click to select a node and open UI info (HTML overlay).
+
+- Audio / mic-reactive — use WebAudio to change particle activity with music.
+
+- UI controls — GUI for density, glow intensity, damping, attractor strength.
+
+- Touch support & fallback — same gestures for touches.
+
+- Performance modes — lower LOD / reduce lines / use instancing or GPGPU for large sets.
