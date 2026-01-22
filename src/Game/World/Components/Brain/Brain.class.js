@@ -132,8 +132,42 @@ export default class Brain {
       return;
     }
 
+    // Build spatial index for red vertices only
+    const posAttr = geometry.getAttribute('position');
+    const redVertexData = [];
+
+    for (const vertexIndex of redVertices) {
+      const pos = new THREE.Vector3().fromBufferAttribute(posAttr, vertexIndex);
+      redVertexData.push({
+        index: vertexIndex,
+        position: pos,
+      });
+    }
+
+    // Create a simple spatial hash grid
+    const gridSize = 0.01;
+    const spatialGrid = new Map();
+
+    const getGridKey = (pos) => {
+      const x = Math.floor(pos.x / gridSize);
+      const y = Math.floor(pos.y / gridSize);
+      const z = Math.floor(pos.z / gridSize);
+      return `${x},${y},${z}`;
+    };
+
+    // Populate grid with red vertices only
+    for (const data of redVertexData) {
+      const key = getGridKey(data.position);
+      if (!spatialGrid.has(key)) {
+        spatialGrid.set(key, []);
+      }
+      spatialGrid.get(key).push(data);
+    }
+
+    if (onProgress) onProgress(5);
+
     const targetParticleCount = this.targetParticleCount;
-    const maxAttempts = targetParticleCount * 5;
+    const maxAttempts = targetParticleCount * 6;
 
     this.sampler = new MeshSurfaceSampler(this.brainMesh)
       .setWeightAttribute(null)
@@ -142,22 +176,44 @@ export default class Brain {
     this.sampledData = [];
     const tempPosition = new THREE.Vector3();
     const tempNormal = new THREE.Vector3();
-    const posAttr = geometry.getAttribute('position');
-
-    const vertexPositions = [];
-    for (let i = 0; i < posAttr.count; i++) {
-      vertexPositions.push(new THREE.Vector3().fromBufferAttribute(posAttr, i));
-    }
 
     let attempts = 0;
-    const batchSize = 500;
-
-    if (onProgress) {
-      onProgress(0);
-    }
-
+    const batchSize = 5000;
     const samplingWeight = 0.8;
     const geometryWeight = 0.2;
+
+    const findNearestRedVertex = (pos) => {
+      const centerKey = getGridKey(pos);
+      const [cx, cy, cz] = centerKey.split(',').map(Number);
+
+      let closestDist = Infinity;
+      let closestData = null;
+
+      // Check neighboring grid cells (3x3x3 = 27 cells)
+      const searchRadius = 1;
+      for (let dx = -searchRadius; dx <= searchRadius; dx++) {
+        for (let dy = -searchRadius; dy <= searchRadius; dy++) {
+          for (let dz = -searchRadius; dz <= searchRadius; dz++) {
+            const key = `${cx + dx},${cy + dy},${cz + dz}`;
+            const cellData = spatialGrid.get(key);
+
+            if (cellData) {
+              for (const data of cellData) {
+                const dist = data.position.distanceToSquared(pos);
+                if (dist < closestDist) {
+                  closestDist = dist;
+                  closestData = data;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      return closestData;
+    };
+
+    if (onProgress) onProgress(10);
 
     while (
       this.sampledData.length < targetParticleCount &&
@@ -173,26 +229,17 @@ export default class Brain {
         this.sampler.sample(tempPosition, tempNormal);
         attempts++;
 
-        let closestIndex = 0;
-        let closestDist = Infinity;
+        const nearestData = findNearestRedVertex(tempPosition);
 
-        for (let v = 0; v < vertexPositions.length; v++) {
-          const dist = vertexPositions[v].distanceToSquared(tempPosition);
-          if (dist < closestDist) {
-            closestDist = dist;
-            closestIndex = v;
+        if (!nearestData) continue;
 
-            if (dist < 0.0001 && redVertices.has(v)) {
-              break;
-            }
-          }
-        }
-
-        if (!redVertices.has(closestIndex)) continue;
+        const maxDistance = gridSize * 1;
+        if (nearestData.position.distanceTo(tempPosition) > maxDistance)
+          continue;
 
         this.sampledData.push({
-          vertexIndex: closestIndex,
-          offset: tempPosition.clone().sub(vertexPositions[closestIndex]),
+          vertexIndex: nearestData.index,
+          offset: tempPosition.clone().sub(nearestData.position),
           normal: tempNormal.clone(),
           random: MATH.random(),
           size: MATH.random() * 0.5 + 0.5,
@@ -201,20 +248,18 @@ export default class Brain {
 
       if (onProgress) {
         const samplingProgress = Math.min((attempts / maxAttempts) * 100, 100);
-        const weightedProgress = samplingProgress * samplingWeight;
+        const weightedProgress = 10 + samplingProgress * samplingWeight * 0.9;
         onProgress(weightedProgress);
       }
 
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await new Promise((resolve) => setTimeout(resolve, 5));
     }
 
     this.grooveParticlesCount = this.sampledData.length;
 
     if (this.grooveParticlesCount === 0) {
       console.warn('No particles created! Check vertex colors and threshold.');
-      if (onProgress) {
-        onProgress(100);
-      }
+      if (onProgress) onProgress(100);
       return;
     }
 

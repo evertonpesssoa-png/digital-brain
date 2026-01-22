@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import Game from '../Game.class';
-import Lighting from './Components/Lighting/Lighting.class';
 import Brain from './Components/Brain/Brain.class';
 import { SparkleParticleSystem } from './Components/Particles/SparkleParticles.class';
 import SkyDome from './Components/SkyDome/SkyDome.class';
@@ -21,7 +20,6 @@ export default class World {
     this.brain = new Brain();
     await this.brain.initialize(onProgress);
     this.sparkleParticleSystem = new SparkleParticleSystem(this.scene);
-    this.lighting = new Lighting({ helperEnabled: false });
     this.skyDome = new SkyDome(this.scene);
     this.isReady = true;
     return this;
