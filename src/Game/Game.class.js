@@ -6,6 +6,7 @@ import Renderer from './Core/Renderer.class';
 import World from './World/World.scene';
 import DebugPane from './Utils/DebugPane.class';
 import HUD from './UI/HUD.class';
+import AudioManager from './Utils/AudioManager.class';
 
 export default class Game {
   constructor(canvas, resources, debugMode) {
@@ -31,7 +32,8 @@ export default class Game {
     this.camera = new Camera();
     this.renderer = new Renderer();
     this.world = new World();
-    this.hud = new HUD();
+    this.audioManager = new AudioManager();
+    this.hud = new HUD(this.audioManager, !!resources.items.bgm);
     this.isReady = false;
 
     // FPS tracking with rolling average for smoother display
@@ -51,6 +53,12 @@ export default class Game {
 
   async initialize(onProgress) {
     await this.world.initialize(onProgress);
+    
+    // Setup BGM if available
+    if (this.resources.items.bgm) {
+      this.audioManager.setBGM(this.resources.items.bgm);
+    }
+    
     this.isReady = true;
     
     // Start post-processing focus animation
@@ -137,6 +145,7 @@ export default class Game {
     this.renderer.rendererInstance.dispose();
     if (this.debug) this.debug.dispose();
     if (this.hud) this.hud.destroy();
+    if (this.audioManager) this.audioManager.destroy();
 
     this.canvas = null;
     this.scene = null;
@@ -145,5 +154,6 @@ export default class Game {
     this.world = null;
     this.debug = null;
     this.hud = null;
+    this.audioManager = null;
   }
 }

@@ -1,10 +1,13 @@
 export default class HUD {
-  constructor() {
+  constructor(audioManager = null, hasBGM = false) {
+    this.audioManager = audioManager;
+    this.hasBGM = hasBGM;
     this.container = null;
     this.stats = {
       fps: 0,
     };
     this.isInfoVisible = false;
+    this.isMusicPlaying = false;
     this.init();
   }
 
@@ -119,6 +122,47 @@ export default class HUD {
           50% {
             opacity: 0.5;
           }
+        }
+
+        /* Music Control */
+        .music-control {
+          cursor: pointer;
+          transition: all 0.3s ease;
+          border-radius: 4px;
+          background: rgba(255, 255, 255, 0.03);
+        }
+
+        .music-control:hover {
+          background: rgba(255, 255, 255, 0.08);
+        }
+
+        .music-control.active {
+          background: rgba(74, 222, 128, 0.1);
+        }
+
+        .music-control.active .music-status {
+          color: rgba(255, 255, 255, 0.95);
+        }
+
+        .music-control.active .music-icon {
+          color: rgba(74, 222, 128, 0.95);
+        }
+
+        .music-icon {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 16px;
+          height: 16px;
+          color: rgba(255, 255, 255, 0.7);
+          transition: color 0.3s ease;
+        }
+
+        .music-status {
+          font-size: 12px;
+          font-weight: 700;
+          color: rgba(255, 255, 255, 0.7);
+          transition: color 0.3s ease;
         }
 
         /* Footer Bar */
@@ -368,6 +412,17 @@ export default class HUD {
           <span class="stat-label">FPS</span>
           <span class="stat-value" id="stat-fps">60</span>
         </div>
+        ${this.hasBGM ? `
+        <div class="stat-item music-control" id="music-control" title="Toggle Music (M)">
+          <div class="music-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path class="music-note" d="M9 18V5l12-2v13M9 18c0 1.657-1.343 3-3 3s-3-1.343-3-3 1.343-3 3-3 3 1.343 3 3zm12-5c0 1.657-1.343 3-3 3s-3-1.343-3-3 1.343-3 3-3 3 1.343 3 3z"/>
+              <line class="music-mute" x1="2" y1="2" x2="22" y2="22" stroke-width="2" style="display: none;"/>
+            </svg>
+          </div>
+          <span class="music-status" id="music-status">Music Off</span>
+        </div>
+        ` : ''}
       </div>
     `;
     this.container.appendChild(header);
@@ -375,6 +430,12 @@ export default class HUD {
     this.statElements = {
       fps: document.getElementById('stat-fps'),
     };
+    
+    if (this.hasBGM) {
+      this.musicControl = document.getElementById('music-control');
+      this.musicStatus = document.getElementById('music-status');
+      this.setupMusicControl();
+    }
   }
 
   createFooter() {
@@ -386,6 +447,12 @@ export default class HUD {
           <span class="control-key">H</span>
           <span>Help</span>
         </div>
+        ${this.hasBGM ? `
+        <div class="control-item">
+          <span class="control-key">M</span>
+          <span>Music</span>
+        </div>
+        ` : ''}
         <div class="control-item">
           <span class="control-key">Drag</span>
           <span>Rotate</span>
@@ -450,6 +517,9 @@ export default class HUD {
       if (e.key === 'Escape') {
         this.hideInfo();
       }
+      if ((e.key === 'm' || e.key === 'M') && this.hasBGM) {
+        this.toggleMusic();
+      }
     });
 
     // Close button
@@ -462,6 +532,52 @@ export default class HUD {
         this.hideInfo();
       }
     });
+  }
+
+  setupMusicControl() {
+    if (!this.musicControl || !this.audioManager) return;
+    
+    this.musicControl.addEventListener('click', () => {
+      this.toggleMusic();
+    });
+  }
+
+  toggleMusic() {
+    if (!this.audioManager) return;
+    
+    this.isMusicPlaying = !this.isMusicPlaying;
+    
+    if (this.isMusicPlaying) {
+      this.audioManager.fadeIn(1000);
+      this.updateMusicUI(true);
+    } else {
+      this.audioManager.fadeOut(1000);
+      this.updateMusicUI(false);
+    }
+  }
+
+  updateMusicUI(isPlaying) {
+    if (!this.musicControl || !this.musicStatus) return;
+    
+    const musicNote = this.musicControl.querySelector('.music-note');
+    const musicMute = this.musicControl.querySelector('.music-mute');
+    
+    if (isPlaying) {
+      this.musicStatus.textContent = 'Music On';
+      this.musicControl.classList.add('active');
+      if (musicNote) musicNote.style.display = 'block';
+      if (musicMute) musicMute.style.display = 'none';
+    } else {
+      this.musicStatus.textContent = 'Music Off';
+      this.musicControl.classList.remove('active');
+      if (musicNote) musicNote.style.display = 'block';
+      if (musicMute) musicMute.style.display = 'block';
+    }
+  }
+
+  setMusicPlaying(isPlaying) {
+    this.isMusicPlaying = isPlaying;
+    this.updateMusicUI(isPlaying);
   }
 
   toggleInfo() {

@@ -1,0 +1,3 @@
+- [x] Bg Music - ✅ Implemented with post-loading menu (keyboard + click support) + HUD toggle
+- [ ] Auto rotate feature
+- [ ] Save image feature & save theme feature

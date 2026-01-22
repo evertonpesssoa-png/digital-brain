@@ -9,6 +9,11 @@ const ASSETS = [
     type: 'texture',
     path: '/assets/textures/particle.jpg',
   },
+  {
+    id: 'bgm',
+    type: 'audio',
+    path: '/assets/audio/bgm.mp3',
+  },
 ];
 
 export default ASSETS;

@@ -1,5 +1,6 @@
 import Game from './Game/Game.class';
 import ResourceLoader from './Game/Utils/ResourceLoader.class';
+import AudioManager from './Game/Utils/AudioManager.class';
 import ASSETS from './Config/assets.js';
 
 const isDebugMode =
@@ -135,13 +136,148 @@ resources.on('loaded', async () => {
     console.log('✅ Game fully initialized and ready!');
   }
 
-  await new Promise(resolve => setTimeout(resolve, 800));
+  await new Promise(resolve => setTimeout(resolve, 500));
   
-  const canvas = document.getElementById('three');
-  loaderContainer.style.opacity = '0';
-  canvas.style.opacity = '1';
+  // Check if BGM is available
+  const hasBGM = !!resources.items.bgm;
   
-  await new Promise(resolve => setTimeout(resolve, 1000));
+  // Add music selection to terminal
+  addTerminalLine('');
+  if (hasBGM) {
+    addTerminalLine('audio input required...');
+  }
   
-  loaderContainer.style.display = 'none';
+  await new Promise(resolve => setTimeout(resolve, 300));
+  
+  // Show music options in terminal
+  showMusicOptions(hasBGM);
 });
+
+function showMusicOptions(hasBGM) {
+  const terminalOutput = document.getElementById('terminal-output');
+  
+  // Remove cursor from last line
+  const currentLine = terminalOutput.querySelector('.terminal-line:last-child');
+  if (currentLine) {
+    const cursor = currentLine.querySelector('.terminal-cursor');
+    if (cursor) cursor.remove();
+    currentLine.classList.add('dim');
+  }
+  
+  // Add prompt line
+  const promptLine = document.createElement('div');
+  promptLine.className = 'terminal-line';
+  promptLine.innerHTML = `<span class="terminal-prompt">></span><span>select experience mode:</span>`;
+  terminalOutput.appendChild(promptLine);
+  
+  // Add options
+  const optionsContainer = document.createElement('div');
+  optionsContainer.id = 'music-options';
+  optionsContainer.innerHTML = `
+    <div class="music-option ${hasBGM ? 'selected' : 'disabled'}" data-value="with">
+      <span class="option-bracket">[</span><span class="option-key">1</span><span class="option-bracket">]</span>
+      <span class="option-text">explore with music</span>
+      ${!hasBGM ? '<span class="option-note">(no audio file)</span>' : ''}
+    </div>
+    <div class="music-option ${!hasBGM ? 'selected' : ''}" data-value="without">
+      <span class="option-bracket">[</span><span class="option-key">2</span><span class="option-bracket">]</span>
+      <span class="option-text">explore without music</span>
+    </div>
+  `;
+  terminalOutput.appendChild(optionsContainer);
+  
+  let selectedIndex = hasBGM ? 0 : 1;
+  const options = optionsContainer.querySelectorAll('.music-option:not(.disabled)');
+  
+  const updateSelection = (index) => {
+    options.forEach((opt, i) => {
+      if (i === index) {
+        opt.classList.add('selected');
+      } else {
+        opt.classList.remove('selected');
+      }
+    });
+  };
+  
+  const selectOption = () => {
+    const selected = options[selectedIndex];
+    const value = selected.getAttribute('data-value');
+    
+    // Add selection to terminal
+    const selectionLine = document.createElement('div');
+    selectionLine.className = 'terminal-line';
+    selectionLine.innerHTML = `<span class="terminal-prompt">></span><span>launching ${value === 'with' ? 'with' : 'without'} audio...</span>`;
+    terminalOutput.appendChild(selectionLine);
+    
+    // Remove options
+    optionsContainer.style.opacity = '0';
+    setTimeout(() => optionsContainer.remove(), 300);
+    
+    // Start experience
+    setTimeout(() => {
+      const audioManager = AudioManager.getInstance();
+      const withMusic = value === 'with' && hasBGM;
+      
+      if (withMusic) {
+        audioManager.fadeIn(2000);
+      }
+      
+      // Update HUD music status
+      const game = Game.getInstance();
+      if (game && game.hud) {
+        game.hud.setMusicPlaying(withMusic);
+      }
+      
+      // Hide loader and show canvas
+      const canvas = document.getElementById('three');
+      loaderContainer.style.opacity = '0';
+      canvas.style.opacity = '1';
+      
+      setTimeout(() => {
+        loaderContainer.style.display = 'none';
+      }, 1000);
+    }, 500);
+  };
+  
+  // Keyboard controls
+  const keyHandler = (e) => {
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+      e.preventDefault();
+      selectedIndex = Math.max(0, selectedIndex - 1);
+      updateSelection(selectedIndex);
+    } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+      e.preventDefault();
+      selectedIndex = Math.min(options.length - 1, selectedIndex + 1);
+      updateSelection(selectedIndex);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      document.removeEventListener('keydown', keyHandler);
+      selectOption();
+    } else if (e.key === '1' && hasBGM) {
+      e.preventDefault();
+      selectedIndex = 0;
+      updateSelection(selectedIndex);
+      document.removeEventListener('keydown', keyHandler);
+      selectOption();
+    } else if (e.key === '2') {
+      e.preventDefault();
+      selectedIndex = hasBGM ? 1 : 0;
+      updateSelection(selectedIndex);
+      document.removeEventListener('keydown', keyHandler);
+      selectOption();
+    }
+  };
+  
+  document.addEventListener('keydown', keyHandler);
+  
+  // Click handlers
+  options.forEach((option, index) => {
+    option.addEventListener('click', () => {
+      selectedIndex = index;
+      updateSelection(selectedIndex);
+      document.removeEventListener('keydown', keyHandler);
+      selectOption();
+    });
+  });
+}
+

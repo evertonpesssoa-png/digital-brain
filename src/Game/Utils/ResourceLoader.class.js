@@ -141,6 +141,9 @@ export default class ResourceLoader extends EventEmitter {
         case 'font':
           this.loadFont(path, id);
           break;
+        case 'audio':
+          this.loadAudio(path, id);
+          break;
         default:
           console.warn(`Unknown asset type: ${type}`);
       }
@@ -176,5 +179,49 @@ export default class ResourceLoader extends EventEmitter {
         itemsTotal: this.toLoad,
       });
     });
+  }
+
+  loadAudio(path, id) {
+    const audio = new Audio(path);
+    
+    const onCanPlay = () => {
+      this.items[id] = audio;
+      
+      // Manually trigger progress
+      this.loaded++;
+      this.trigger('progress', {
+        id: `${id} - ${path.split('/').pop()}`,
+        itemsLoaded: this.loaded,
+        itemsTotal: this.toLoad,
+        percent: (this.loaded / this.toLoad) * 100,
+      });
+      
+      // Check if all assets are loaded
+      if (this.loaded === this.toLoad) {
+        this.manager.onLoad();
+      }
+      
+      // Clean up
+      audio.removeEventListener('canplaythrough', onCanPlay);
+      audio.removeEventListener('error', onError);
+    };
+    
+    const onError = (error) => {
+      console.error(`Failed to load audio: ${path}`, error);
+      this.trigger('error', {
+        id,
+        url: path,
+        itemsLoaded: this.loaded,
+        itemsTotal: this.toLoad,
+      });
+      
+      // Clean up
+      audio.removeEventListener('canplaythrough', onCanPlay);
+      audio.removeEventListener('error', onError);
+    };
+    
+    audio.addEventListener('canplaythrough', onCanPlay);
+    audio.addEventListener('error', onError);
+    audio.load();
   }
 }
