@@ -138,9 +138,43 @@ export default class ResourceLoader extends EventEmitter {
         case 'cubeMap':
           this.loaders.cubeTextureLoader.load(path, onLoad, onProgress);
           break;
+        case 'font':
+          this.loadFont(path, id);
+          break;
         default:
           console.warn(`Unknown asset type: ${type}`);
       }
     }
+  }
+
+  loadFont(path, id) {
+    const fontFace = new FontFace('Ailerons', `url(${path})`);
+    
+    fontFace.load().then((loadedFont) => {
+      document.fonts.add(loadedFont);
+      this.items[id] = loadedFont;
+      
+      // Manually trigger progress since FontFace doesn't use THREE.LoadingManager
+      this.loaded++;
+      this.trigger('progress', {
+        id: `${id} - ${path.split('/').pop()}`,
+        itemsLoaded: this.loaded,
+        itemsTotal: this.toLoad,
+        percent: (this.loaded / this.toLoad) * 100,
+      });
+      
+      // Check if all assets are loaded
+      if (this.loaded === this.toLoad) {
+        this.manager.onLoad();
+      }
+    }).catch((error) => {
+      console.error(`Failed to load font: ${path}`, error);
+      this.trigger('error', {
+        id,
+        url: path,
+        itemsLoaded: this.loaded,
+        itemsTotal: this.toLoad,
+      });
+    });
   }
 }

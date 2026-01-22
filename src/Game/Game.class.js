@@ -5,6 +5,7 @@ import Camera from './Core/Camera.class';
 import Renderer from './Core/Renderer.class';
 import World from './World/World.scene';
 import DebugPane from './Utils/DebugPane.class';
+import HUD from './UI/HUD.class';
 
 export default class Game {
   constructor(canvas, resources, debugMode) {
@@ -27,7 +28,15 @@ export default class Game {
     this.camera = new Camera();
     this.renderer = new Renderer();
     this.world = new World();
+    this.hud = new HUD();
     this.isReady = false;
+
+    // FPS tracking with rolling average for smoother display
+    this.frameCount = 0;
+    this.lastFpsUpdate = Date.now();
+    this.currentFps = 60;
+    this.fpsHistory = [];
+    this.fpsHistorySize = 10; // Average over last 10 samples
 
     this.time.on('animate', () => {
       this.update();
@@ -60,6 +69,30 @@ export default class Game {
     this.camera.update();
     this.world.update();
     this.renderer.update();
+
+    // Update FPS with rolling average for smoother display
+    this.frameCount++;
+    const now = Date.now();
+    if (now - this.lastFpsUpdate >= 1000) {
+      const measuredFps = this.frameCount;
+      this.frameCount = 0;
+      this.lastFpsUpdate = now;
+
+      // Add to history
+      this.fpsHistory.push(measuredFps);
+      if (this.fpsHistory.length > this.fpsHistorySize) {
+        this.fpsHistory.shift();
+      }
+
+      // Calculate rolling average
+      const sum = this.fpsHistory.reduce((a, b) => a + b, 0);
+      this.currentFps = sum / this.fpsHistory.length;
+    }
+
+    // Update HUD stats
+    const activity = Math.sin(this.time.elapsedTime * 0.5) * 50 + 50; // Simulated activity
+    const nodes = this.world.brain?.grooveParticlesCount || 0;
+    this.hud.updateStats(this.currentFps, activity, nodes);
   }
 
   destroy() {
@@ -96,6 +129,7 @@ export default class Game {
     this.camera.controls.dispose();
     this.renderer.rendererInstance.dispose();
     if (this.debug) this.debug.dispose();
+    if (this.hud) this.hud.destroy();
 
     this.canvas = null;
     this.scene = null;
@@ -103,5 +137,6 @@ export default class Game {
     this.renderer = null;
     this.world = null;
     this.debug = null;
+    this.hud = null;
   }
 }

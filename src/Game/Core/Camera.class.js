@@ -41,6 +41,35 @@ export default class Camera {
     this.controls.minDistance = this.baseMinDistance;
     this.controls.maxPolarAngle = Math.PI / 2;
     this.updateCameraForAspectRatio();
+
+    // Listen for reset events
+    window.addEventListener('resetCamera', () => this.reset());
+  }
+
+  reset() {
+    // Smoothly animate back to initial position
+    const duration = 1000;
+    const startPosition = this.cameraInstance.position.clone();
+    const startTarget = this.controls.target.clone();
+    const endTarget = new THREE.Vector3(0, 0, 0);
+    const startTime = Date.now();
+
+    const animate = () => {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      
+      // Ease out cubic
+      const eased = 1 - Math.pow(1 - progress, 3);
+      
+      this.cameraInstance.position.lerpVectors(startPosition, this.initialCameraPosition, eased);
+      this.controls.target.lerpVectors(startTarget, endTarget, eased);
+      
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      }
+    };
+    
+    animate();
   }
 
   updateCameraForAspectRatio() {
