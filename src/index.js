@@ -203,15 +203,18 @@ function showMusicOptions(hasBGM) {
     const selected = options[selectedIndex];
     const value = selected.getAttribute('data-value');
     
+    // Keep options visible but disable interaction
+    options.forEach((opt, i) => {
+      if (i !== selectedIndex) {
+        opt.style.opacity = '0.3';
+      }
+    });
+    
     // Add selection to terminal
     const selectionLine = document.createElement('div');
     selectionLine.className = 'terminal-line';
     selectionLine.innerHTML = `<span class="terminal-prompt">></span><span>launching ${value === 'with' ? 'with' : 'without'} audio...</span>`;
     terminalOutput.appendChild(selectionLine);
-    
-    // Remove options
-    optionsContainer.style.opacity = '0';
-    setTimeout(() => optionsContainer.remove(), 300);
     
     // Start experience
     setTimeout(() => {

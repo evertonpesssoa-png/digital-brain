@@ -251,9 +251,9 @@ export default class HUD {
           left: 50%;
           transform: translate(-50%, -50%);
           padding: 32px 40px;
-          background: rgba(0, 0, 0, 0.85);
-          backdrop-filter: blur(20px);
-          border: 1px solid rgba(255, 255, 255, 0.15);
+          background: #160e27f2;
+          backdrop-filter: blur(4px);
+          border: 1px solid rgba(69, 31, 141, 0.56);
           border-radius: 8px;
           opacity: 0;
           pointer-events: none;
@@ -370,7 +370,7 @@ export default class HUD {
             gap: 12px;
             font-size: 14px;
             flex-wrap: wrap;
-            justify-content: center;
+            justify-content: flex-start;
           }
 
           #hud-links {
@@ -388,7 +388,7 @@ export default class HUD {
         @media (max-width: 468px) {
           #hud-header {
             top: auto;
-            bottom: 70px;
+            bottom: 100px;
             animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
           }
 
@@ -412,7 +412,9 @@ export default class HUD {
           <span class="stat-label">FPS</span>
           <span class="stat-value" id="stat-fps">60</span>
         </div>
-        ${this.hasBGM ? `
+        ${
+          this.hasBGM
+            ? `
         <div class="stat-item music-control" id="music-control" title="Toggle Music (M)">
           <div class="music-icon">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -422,7 +424,9 @@ export default class HUD {
           </div>
           <span class="music-status" id="music-status">Music Off</span>
         </div>
-        ` : ''}
+        `
+            : ''
+        }
       </div>
     `;
     this.container.appendChild(header);
@@ -430,7 +434,7 @@ export default class HUD {
     this.statElements = {
       fps: document.getElementById('stat-fps'),
     };
-    
+
     if (this.hasBGM) {
       this.musicControl = document.getElementById('music-control');
       this.musicStatus = document.getElementById('music-status');
@@ -447,19 +451,23 @@ export default class HUD {
           <span class="control-key">H</span>
           <span>Help</span>
         </div>
-        ${this.hasBGM ? `
+        ${
+          this.hasBGM
+            ? `
         <div class="control-item">
           <span class="control-key">M</span>
           <span>Music</span>
         </div>
-        ` : ''}
+        `
+            : ''
+        }
         <div class="control-item">
           <span class="control-key">Drag</span>
           <span>Rotate</span>
         </div>
         <div class="control-item">
-          <span class="control-key">Scroll</span>
-          <span>Zoom</span>
+          <span class="control-key">R</span>
+          <span>Auto-Rotate</span>
         </div>
       </div>
       <div id="hud-links">
@@ -536,7 +544,7 @@ export default class HUD {
 
   setupMusicControl() {
     if (!this.musicControl || !this.audioManager) return;
-    
+
     this.musicControl.addEventListener('click', () => {
       this.toggleMusic();
     });
@@ -544,9 +552,9 @@ export default class HUD {
 
   toggleMusic() {
     if (!this.audioManager) return;
-    
+
     this.isMusicPlaying = !this.isMusicPlaying;
-    
+
     if (this.isMusicPlaying) {
       this.audioManager.fadeIn(1000);
       this.updateMusicUI(true);
@@ -558,10 +566,10 @@ export default class HUD {
 
   updateMusicUI(isPlaying) {
     if (!this.musicControl || !this.musicStatus) return;
-    
+
     const musicNote = this.musicControl.querySelector('.music-note');
     const musicMute = this.musicControl.querySelector('.music-mute');
-    
+
     if (isPlaying) {
       this.musicStatus.textContent = 'Music On';
       this.musicControl.classList.add('active');

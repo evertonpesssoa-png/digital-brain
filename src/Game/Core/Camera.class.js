@@ -40,11 +40,21 @@ export default class Camera {
     this.controls.maxDistance = this.baseMaxDistance;
     this.controls.minDistance = this.baseMinDistance;
     this.controls.maxPolarAngle = Math.PI / 2;
+    
+    // Autorotate settings
+    this.controls.autoRotate = true;
+    this.controls.autoRotateSpeed = 0.5;
 
     this.updateCameraForAspectRatio();
 
     // Listen for reset events
     window.addEventListener('resetCamera', () => this.reset());
+  }
+
+  toggleAutoRotate() {
+    this.controls.autoRotate = !this.controls.autoRotate;
+    console.log(`Auto-rotate ${this.controls.autoRotate ? 'enabled' : 'disabled'}`);
+    return this.controls.autoRotate;
   }
 
   reset() {

@@ -7,6 +7,7 @@ import World from './World/World.scene';
 import DebugPane from './Utils/DebugPane.class';
 import HUD from './UI/HUD.class';
 import AudioManager from './Utils/AudioManager.class';
+import KeyboardControls from './Input/Keyboard.class';
 
 export default class Game {
   constructor(canvas, resources, debugMode) {
@@ -34,6 +35,7 @@ export default class Game {
     this.world = new World();
     this.audioManager = new AudioManager();
     this.hud = new HUD(this.audioManager, !!resources.items.bgm);
+    this.keyboard = new KeyboardControls();
     this.isReady = false;
 
     // FPS tracking with rolling average for smoother display
