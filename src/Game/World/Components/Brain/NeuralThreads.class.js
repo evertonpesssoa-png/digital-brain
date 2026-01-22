@@ -361,15 +361,20 @@ export default class NeuralThreads {
         }
       }
 
-      // Apply offset to all vertices in this ring
+      // Get wave offset if animation is enabled
+      const waveOffset = this.animationEnabled && thread.waveOffsets && thread.waveOffsets[i] 
+        ? thread.waveOffsets[i] 
+        : new THREE.Vector3(0, 0, 0);
+
+      // Apply offset to all vertices in this ring (combining wave + repulsion)
       const ringStart = i * verticesPerRing;
       const ringEnd = ringStart + verticesPerRing;
       for (let vertexIndex = ringStart; vertexIndex < ringEnd; vertexIndex++) {
         const baseIndex = vertexIndex * 3;
 
-        const targetX = originalPositions[baseIndex] + offset.x;
-        const targetY = originalPositions[baseIndex + 1] + offset.y;
-        const targetZ = originalPositions[baseIndex + 2] + offset.z;
+        const targetX = originalPositions[baseIndex] + offset.x + waveOffset.x;
+        const targetY = originalPositions[baseIndex + 1] + offset.y + waveOffset.y;
+        const targetZ = originalPositions[baseIndex + 2] + offset.z + waveOffset.z;
 
         const deltaX = (targetX - positions.array[baseIndex]) * this.repulsionSmoothness;
         const deltaY = (targetY - positions.array[baseIndex + 1]) * this.repulsionSmoothness;
@@ -393,13 +398,47 @@ export default class NeuralThreads {
   resetThreadToOriginal(thread) {
     const positions = thread.geometry.attributes.position;
     const originalPositions = thread.originalPositions;
+    const tubeSegments = thread.tubeSegments;
+    const radialSegments = 8;
+    const verticesPerRing = radialSegments + 1;
+    
+    // Get wave offset if animation is enabled
+    const hasWaveAnimation = this.animationEnabled && thread.waveOffsets;
     
     let hasChanged = false;
-    for (let i = 0; i < originalPositions.length; i++) {
-      const delta = (originalPositions[i] - positions.array[i]) * this.repulsionSmoothness;
-      if (Math.abs(delta) > 0.0001) {
-        positions.array[i] += delta;
-        hasChanged = true;
+    
+    for (let i = 0; i <= tubeSegments; i++) {
+      const waveOffset = hasWaveAnimation && thread.waveOffsets[i] 
+        ? thread.waveOffsets[i] 
+        : new THREE.Vector3(0, 0, 0);
+      
+      const ringStart = i * verticesPerRing;
+      const ringEnd = ringStart + verticesPerRing;
+      
+      for (let vertexIndex = ringStart; vertexIndex < ringEnd; vertexIndex++) {
+        const baseIndex = vertexIndex * 3;
+        
+        const targetX = originalPositions[baseIndex] + waveOffset.x;
+        const targetY = originalPositions[baseIndex + 1] + waveOffset.y;
+        const targetZ = originalPositions[baseIndex + 2] + waveOffset.z;
+        
+        const delta = (targetX - positions.array[baseIndex]) * this.repulsionSmoothness;
+        if (Math.abs(delta) > 0.0001) {
+          positions.array[baseIndex] += delta;
+          hasChanged = true;
+        }
+        
+        const deltaY = (targetY - positions.array[baseIndex + 1]) * this.repulsionSmoothness;
+        if (Math.abs(deltaY) > 0.0001) {
+          positions.array[baseIndex + 1] += deltaY;
+          hasChanged = true;
+        }
+        
+        const deltaZ = (targetZ - positions.array[baseIndex + 2]) * this.repulsionSmoothness;
+        if (Math.abs(deltaZ) > 0.0001) {
+          positions.array[baseIndex + 2] += deltaZ;
+          hasChanged = true;
+        }
       }
     }
     
@@ -891,15 +930,9 @@ export default class NeuralThreads {
   updateWaveAnimation() {
     if (!this.animationEnabled) return;
 
-    // Throttle updates for better performance
-    this.updateThrottle++;
-    if (this.updateThrottle < this.updateInterval) return;
-    this.updateThrottle = 0;
-
     const time = this.time.elapsedTime * this.animationSpeed;
 
     this.threads.forEach((thread) => {
-      const positions = thread.geometry.attributes.position;
       const originalPositions = thread.originalPositions;
       const tubeSegments = thread.tubeSegments;
       const radialSegments = 8;
@@ -908,12 +941,16 @@ export default class NeuralThreads {
       // Use thread's unique offset for variation
       const phaseOffset = thread.offset * Math.PI * 2;
 
+      // Store wave offsets for each ring to be combined with mouse repulsion
+      if (!thread.waveOffsets) {
+        thread.waveOffsets = [];
+      }
+
       // Process all rings but use pre-calculated vectors
       for (let i = 0; i <= tubeSegments; i++) {
         const t = i / tubeSegments;
         
         // Amplitude increases from 0 at start to full at end
-        // Using quadratic easing for smoother transition
         const amplitudeFalloff = t * t;
         
         // Create traveling wave along the thread
@@ -925,33 +962,68 @@ export default class NeuralThreads {
         
         // Calculate wave offset with increasing amplitude along thread length
         const amplitude = this.animationAmplitude * amplitudeFalloff;
-        const waveOffsetX = perp1.x * wave1 * amplitude + perp2.x * wave2 * amplitude;
-        const waveOffsetY = perp1.y * wave1 * amplitude + perp2.y * wave2 * amplitude;
-        const waveOffsetZ = perp1.z * wave1 * amplitude + perp2.z * wave2 * amplitude;
         
-        // Apply the same offset to all vertices in this ring
+        if (!thread.waveOffsets[i]) {
+          thread.waveOffsets[i] = new THREE.Vector3();
+        }
+        
+        thread.waveOffsets[i].set(
+          perp1.x * wave1 * amplitude + perp2.x * wave2 * amplitude,
+          perp1.y * wave1 * amplitude + perp2.y * wave2 * amplitude,
+          perp1.z * wave1 * amplitude + perp2.z * wave2 * amplitude
+        );
+      }
+    });
+  }
+
+  update() {
+    // First calculate wave offsets
+    this.updateWaveAnimation();
+    
+    // Then apply mouse repulsion (which combines with wave offsets)
+    this.updateMouseRepulsion();
+    
+    // If mouse is not active and animation is enabled, apply wave animation directly
+    if (this.animationEnabled && !this.mouse.isActive) {
+      this.applyWaveAnimation();
+    }
+    
+    if (this.threadParticles) {
+      this.threadParticles.update();
+    }
+  }
+
+  applyWaveAnimation() {
+    this.threads.forEach((thread) => {
+      // Skip threads that are being affected by mouse
+      if (thread.needsUpdate) return;
+      
+      const positions = thread.geometry.attributes.position;
+      const originalPositions = thread.originalPositions;
+      const tubeSegments = thread.tubeSegments;
+      const radialSegments = 8;
+      const verticesPerRing = radialSegments + 1;
+
+      if (!thread.waveOffsets) return;
+
+      for (let i = 0; i <= tubeSegments; i++) {
+        const waveOffset = thread.waveOffsets[i];
+        if (!waveOffset) continue;
+
         const ringStart = i * verticesPerRing;
         const ringEnd = ringStart + verticesPerRing;
+        
         for (let vertexIndex = ringStart; vertexIndex < ringEnd; vertexIndex++) {
           const baseIndex = vertexIndex * 3;
 
-          positions.array[baseIndex] = originalPositions[baseIndex] + waveOffsetX;
-          positions.array[baseIndex + 1] = originalPositions[baseIndex + 1] + waveOffsetY;
-          positions.array[baseIndex + 2] = originalPositions[baseIndex + 2] + waveOffsetZ;
+          positions.array[baseIndex] = originalPositions[baseIndex] + waveOffset.x;
+          positions.array[baseIndex + 1] = originalPositions[baseIndex + 1] + waveOffset.y;
+          positions.array[baseIndex + 2] = originalPositions[baseIndex + 2] + waveOffset.z;
         }
       }
 
       positions.needsUpdate = true;
     });
-  }
-
-  update() {
-    this.updateWaveAnimation();
-    this.updateMouseRepulsion();
-    
-    if (this.threadParticles) {
-      this.threadParticles.update();
-    }
   }
 
   dispose() {
