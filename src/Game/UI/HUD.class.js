@@ -8,6 +8,8 @@ export default class HUD {
     };
     this.isInfoVisible = false;
     this.isMusicPlaying = false;
+    this.isCaptureMenuVisible = false;
+    this.isThemeMenuVisible = false;
     this.init();
   }
 
@@ -171,7 +173,8 @@ export default class HUD {
           bottom: 0;
           left: 0;
           right: 0;
-          height: 50px;
+          height: auto;
+          min-height: 50px;
           display: flex;
           justify-content: space-between;
           align-items: center;
@@ -179,6 +182,8 @@ export default class HUD {
           opacity: 0;
           animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards;
           pointer-events: auto;
+          flex-wrap: wrap;
+          gap: 16px;
         }
 
         @keyframes slideUp {
@@ -197,12 +202,14 @@ export default class HUD {
           gap: 24px;
           font-size: 14px;
           color: rgba(255, 255, 255, 0.5);
+          flex-wrap: wrap;
         }
 
         .control-item {
           display: flex;
           align-items: center;
           gap: 8px;
+          white-space: nowrap;
         }
 
         .control-key {
@@ -219,6 +226,7 @@ export default class HUD {
           display: flex;
           gap: 20px;
           font-size: 14px;
+          align-items: center;
         }
 
         #hud-links a {
@@ -244,21 +252,80 @@ export default class HUD {
           transform: translateX(2px);
         }
 
-        /* Info Panel */
+        /* Action Buttons - Terminal Style */
+        .hud-action-buttons {
+          display: flex;
+          gap: 16px;
+          align-items: center;
+          flex-wrap: wrap;
+        }
+
+        .hud-action-btn {
+          padding: 0;
+          background: transparent;
+          border: none;
+          color: rgba(255, 255, 255, 0.5);
+          font-size: 14px;
+          font-weight: 400;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          font-family: 'Roboto Mono', monospace;
+          position: relative;
+          white-space: nowrap;
+        }
+
+        .hud-action-btn::before {
+          content: '$';
+          color: rgba(255, 255, 255, 0.3);
+          margin-right: 4px;
+        }
+
+        .hud-action-btn:hover {
+          color: rgba(255, 255, 255, 0.9);
+        }
+
+        .hud-action-btn:hover::before {
+          color: rgba(255, 255, 255, 0.5);
+        }
+
+        .hud-action-btn::after {
+          content: '';
+          position: absolute;
+          bottom: -2px;
+          left: 0;
+          right: 0;
+          height: 1px;
+          background: rgba(255, 255, 255, 0.3);
+          transform: scaleX(0);
+          transition: transform 0.2s ease;
+        }
+
+        .hud-action-btn:hover::after {
+          transform: scaleX(1);
+        }
+
+        .hud-action-btn-icon {
+          display: none;
+        }
+
+        /* Info Panel - Terminal Style */
         #hud-info-panel {
           position: absolute;
           top: 50%;
           left: 50%;
           transform: translate(-50%, -50%);
-          padding: 32px 40px;
-          background: #160e27f2;
-          backdrop-filter: blur(4px);
-          border: 1px solid rgba(69, 31, 141, 0.56);
-          border-radius: 8px;
+          padding: 0;
+          background: #160e27;
+          border: 1px solid rgba(255, 255, 255, 0.2);
           opacity: 0;
           pointer-events: none;
           transition: opacity 0.3s ease;
-          min-width: 400px;
+          min-width: 500px;
+          max-width: 90vw;
+          font-family: 'Roboto Mono', monospace;
         }
 
         #hud-info-panel.visible {
@@ -267,51 +334,86 @@ export default class HUD {
         }
 
         .info-panel-header {
-          font-size: 16px;
-          font-weight: 700;
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
-          margin-bottom: 24px;
+          padding: 16px 20px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .info-panel-title {
+          font-size: 14px;
+          font-weight: 400;
+          letter-spacing: 0.05em;
           color: rgba(255, 255, 255, 0.9);
-          border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-          padding-bottom: 12px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .info-panel-prompt {
+          color: rgba(255, 255, 255, 0.5);
+        }
+
+        .info-panel-body {
+          padding: 20px;
         }
 
         .info-section {
           margin-bottom: 20px;
         }
 
+        .info-section:last-child {
+          margin-bottom: 0;
+        }
+
         .info-section-title {
           font-size: 12px;
-          font-weight: 700;
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
+          font-weight: 400;
+          letter-spacing: 0.05em;
           color: rgba(255, 255, 255, 0.5);
           margin-bottom: 12px;
+          padding-bottom: 8px;
         }
 
         .info-row {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          padding: 8px 0;
-          font-size: 14px;
+          padding: 8px 12px;
+          font-size: 13px;
           color: rgba(255, 255, 255, 0.7);
+          border-left: 2px solid transparent;
+          transition: all 0.2s ease;
+        }
+
+        .info-row:hover {
+          background: rgba(255, 255, 255, 0.03);
+          border-left-color: rgba(255, 255, 255, 0.3);
         }
 
         .info-row-label {
           color: rgba(255, 255, 255, 0.5);
         }
 
+        .info-row a {
+          color: rgba(255, 255, 255, 0.7);
+          text-decoration: none;
+          transition: color 0.2s ease;
+        }
+
+        .info-row a:hover {
+          color: rgba(255, 255, 255, 0.9);
+        }
+
         .info-close {
-          position: absolute;
-          top: 16px;
-          right: 16px;
-          width: 24px;
-          height: 24px;
+          width: 20px;
+          height: 20px;
           cursor: pointer;
           opacity: 0.5;
           transition: opacity 0.2s ease;
+          position: relative;
+          flex-shrink: 0;
         }
 
         .info-close:hover {
@@ -324,7 +426,7 @@ export default class HUD {
           position: absolute;
           top: 50%;
           left: 50%;
-          width: 16px;
+          width: 14px;
           height: 1px;
           background: rgba(255, 255, 255, 0.8);
         }
@@ -335,6 +437,188 @@ export default class HUD {
 
         .info-close::after {
           transform: translate(-50%, -50%) rotate(-45deg);
+        }
+
+        /* Capture Menu - Terminal Style */
+        #hud-capture-menu {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          padding: 0;
+          background: #160e27;
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          opacity: 0;
+          pointer-events: none;
+          transition: opacity 0.3s ease;
+          min-width: 500px;
+          max-width: 90vw;
+          z-index: 1000;
+          font-family: 'Roboto Mono', monospace;
+        }
+
+        #hud-capture-menu.visible {
+          opacity: 1;
+          pointer-events: auto;
+        }
+
+        .terminal-modal-header {
+          padding: 16px 20px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .terminal-modal-title {
+          font-size: 14px;
+          font-weight: 400;
+          letter-spacing: 0.05em;
+          color: rgba(255, 255, 255, 0.9);
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .terminal-modal-prompt {
+          color: rgba(255, 255, 255, 0.5);
+        }
+
+        .terminal-modal-close {
+          width: 20px;
+          height: 20px;
+          cursor: pointer;
+          opacity: 0.5;
+          transition: opacity 0.2s ease;
+          position: relative;
+          flex-shrink: 0;
+        }
+
+        .terminal-modal-close:hover {
+          opacity: 1;
+        }
+
+        .terminal-modal-close::before,
+        .terminal-modal-close::after {
+          content: '';
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 14px;
+          height: 1px;
+          background: rgba(255, 255, 255, 0.8);
+        }
+
+        .terminal-modal-close::before {
+          transform: translate(-50%, -50%) rotate(45deg);
+        }
+
+        .terminal-modal-close::after {
+          transform: translate(-50%, -50%) rotate(-45deg);
+        }
+
+        .terminal-modal-body {
+          padding: 20px;
+        }
+
+        .terminal-option {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          color: rgba(255, 255, 255, 0.6);
+          font-size: 14px;
+          cursor: pointer;
+          padding: 10px 12px;
+          border-left: 2px solid transparent;
+          transition: all 0.2s ease;
+          user-select: none;
+          margin-bottom: 4px;
+        }
+
+        .terminal-option:hover {
+          color: rgba(255, 255, 255, 0.9);
+          background: rgba(255, 255, 255, 0.03);
+          border-left-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .terminal-option:active {
+          background: rgba(255, 255, 255, 0.05);
+        }
+
+        .terminal-option-bracket {
+          color: rgba(255, 255, 255, 0.3);
+          font-size: 13px;
+        }
+
+        .terminal-option-key {
+          color: rgba(255, 255, 255, 0.7);
+          font-weight: 700;
+          min-width: 12px;
+          text-align: center;
+        }
+
+        .terminal-option-text {
+          flex: 1;
+        }
+
+        .terminal-option-detail {
+          font-size: 12px;
+          color: rgba(255, 255, 255, 0.4);
+        }
+
+        .terminal-divider {
+          height: 1px;
+          background: rgba(255, 255, 255, 0.1);
+          margin: 12px 0;
+        }
+
+        .terminal-status {
+          margin-top: 16px;
+          padding: 12px;
+          background: rgba(74, 222, 128, 0.05);
+          border: 1px solid rgba(74, 222, 128, 0.3);
+          color: rgba(74, 222, 128, 0.9);
+          font-size: 13px;
+          display: none;
+          font-family: 'Roboto Mono', monospace;
+        }
+
+        .terminal-status.visible {
+          display: block;
+        }
+
+        .terminal-status.error {
+          background: rgba(239, 68, 68, 0.05);
+          border-color: rgba(239, 68, 68, 0.3);
+          color: rgba(239, 68, 68, 0.9);
+        }
+
+        .terminal-status::before {
+          content: '> ';
+          color: rgba(255, 255, 255, 0.5);
+        }
+
+        /* Theme Menu - Terminal Style */
+        #hud-theme-menu {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          padding: 0;
+          background: #160e27;
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          opacity: 0;
+          pointer-events: none;
+          transition: opacity 0.3s ease;
+          min-width: 500px;
+          max-width: 90vw;
+          z-index: 1000;
+          font-family: 'Roboto Mono', monospace;
+        }
+
+        #hud-theme-menu.visible {
+          opacity: 1;
+          pointer-events: auto;
         }
 
         /* Responsive */
@@ -353,6 +637,10 @@ export default class HUD {
             align-items: flex-start;
           }
 
+          #hud-footer > div {
+            width: 100%;
+          }
+
           #hud-logo {
             font-size: 16px;
           }
@@ -360,6 +648,7 @@ export default class HUD {
           #hud-stats-bar {
             gap: 16px;
             font-size: 14px;
+            flex-wrap: wrap;
           }
 
           .stat-item .stat-label {
@@ -368,19 +657,47 @@ export default class HUD {
 
           #hud-controls {
             gap: 12px;
-            font-size: 14px;
+            font-size: 13px;
             flex-wrap: wrap;
             justify-content: flex-start;
           }
 
+          .control-item {
+            font-size: 13px;
+          }
+
+          .hud-action-buttons {
+            gap: 12px;
+            justify-content: flex-start;
+          }
+
+          .hud-action-btn {
+            font-size: 13px;
+          }
+
           #hud-links {
             gap: 16px;
-            font-size: 14px;
+            font-size: 13px;
+            justify-content: flex-start;
           }
 
           #hud-info-panel {
             min-width: 90%;
             padding: 24px;
+          }
+
+          #hud-capture-menu,
+          #hud-theme-menu {
+            min-width: 90%;
+          }
+
+          .terminal-option {
+            font-size: 13px;
+            padding: 12px;
+          }
+
+          .terminal-option-detail {
+            font-size: 11px;
           }
         }
 
@@ -388,12 +705,38 @@ export default class HUD {
         @media (max-width: 468px) {
           #hud-header {
             top: auto;
-            bottom: 100px;
+            bottom: 40px;
             animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
           }
 
           #hud-footer {
-            padding-bottom: 16px;
+            padding: 10px 12px;
+            gap: 8px;
+          }
+
+          #hud-controls {
+            display: none;
+          }
+
+          #hud-logo {
+            font-size: 24px;
+          }
+
+          .hud-action-buttons {
+            gap: 10px;
+          }
+
+          .hud-action-btn {
+            font-size: 12px;
+          }
+
+          #hud-links {
+            gap: 12px;
+            font-size: 12px;
+          }
+
+          #hud-links a::before {
+            display: none;
           }
         }
       </style>
@@ -470,50 +813,153 @@ export default class HUD {
           <span>Auto-Rotate</span>
         </div>
       </div>
-      <div id="hud-links">
-        <a href="https://github.com/SahilK-027/Digital-Brain" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://x.com/SahilK027" target="_blank" rel="noopener">@SahilK027</a>
+      <div style="display: flex; gap: 20px; align-items: center;">
+        <div class="hud-action-buttons">
+          <button class="hud-action-btn" id="hud-capture-btn" title="Capture Image (C)">
+            <span>capture</span>
+          </button>
+          <button class="hud-action-btn" id="hud-theme-btn" title="Theme Manager (T)">
+            <span>theme</span>
+          </button>
+        </div>
+        <div id="hud-links">
+          <a href="https://github.com/SahilK-027/Digital-Brain" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://x.com/SahilK027" target="_blank" rel="noopener">@SahilK027</a>
+        </div>
       </div>
     `;
     this.container.appendChild(footer);
+
+    // Setup button click handlers
+    const captureBtn = document.getElementById('hud-capture-btn');
+    const themeBtn = document.getElementById('hud-theme-btn');
+
+    captureBtn?.addEventListener('click', () => this.toggleCaptureMenu());
+    themeBtn?.addEventListener('click', () => this.toggleThemeMenu());
 
     // Info Panel
     const infoPanel = document.createElement('div');
     infoPanel.id = 'hud-info-panel';
     infoPanel.innerHTML = `
-      <div class="info-close"></div>
-      <div class="info-panel-header">Information</div>
-      
-      <div class="info-section">
-        <div class="info-section-title">Controls</div>
-        <div class="info-row">
-          <span class="info-row-label">Rotate</span>
-          <span>Left Click + Drag</span>
+      <div class="info-panel-header">
+        <div class="info-panel-title">
+          <span class="info-panel-prompt">$</span>
+          <span>help</span>
         </div>
-        <div class="info-row">
-          <span class="info-row-label">Zoom</span>
-          <span>Scroll Wheel</span>
-        </div>
-        <div class="info-row">
-          <span class="info-row-label">Pan</span>
-          <span>Right Click + Drag</span>
-        </div>
+        <div class="info-close"></div>
       </div>
-
-      <div class="info-section">
-        <div class="info-section-title">Credits</div>
-        <div class="info-row">
-          <span class="info-row-label">Model</span>
-          <a href="https://skfb.ly/AFry" target="_blank" rel="noopener" style="color: rgba(255, 255, 255, 0.7);">Brain Areas by Versal</a>
+      <div class="info-panel-body">
+        <div class="info-section">
+          <div class="info-section-title">controls</div>
+          <div class="info-row">
+            <span class="info-row-label">rotate</span>
+            <span>left click + drag</span>
+          </div>
+          <div class="info-row">
+            <span class="info-row-label">zoom</span>
+            <span>scroll wheel</span>
+          </div>
+          <div class="info-row">
+            <span class="info-row-label">pan</span>
+            <span>right click + drag</span>
+          </div>
         </div>
-        <div class="info-row">
-          <span class="info-row-label">License</span>
-          <span>CC Attribution</span>
+
+        <div class="info-section">
+          <div class="info-section-title">credits</div>
+          <div class="info-row">
+            <span class="info-row-label">model</span>
+            <a href="https://skfb.ly/AFry" target="_blank" rel="noopener">brain areas by versal</a>
+          </div>
+          <div class="info-row">
+            <span class="info-row-label">license</span>
+            <span>cc attribution</span>
+          </div>
         </div>
       </div>
     `;
     this.container.appendChild(infoPanel);
     this.infoPanel = infoPanel;
+
+    // Capture Menu - Terminal Style
+    const captureMenu = document.createElement('div');
+    captureMenu.id = 'hud-capture-menu';
+    captureMenu.innerHTML = `
+      <div class="terminal-modal-header">
+        <div class="terminal-modal-title">
+          <span class="terminal-modal-prompt">$</span>
+          <span>capture_image</span>
+        </div>
+        <div class="terminal-modal-close"></div>
+      </div>
+      <div class="terminal-modal-body">
+        <div class="terminal-option" data-action="capture-4k-png">
+          <span class="terminal-option-bracket">[</span>
+          <span class="terminal-option-key">1</span>
+          <span class="terminal-option-bracket">]</span>
+          <span class="terminal-option-text">4K PNG wallpaper</span>
+          <span class="terminal-option-detail">3840×2160</span>
+        </div>
+        <div class="terminal-option" data-action="capture-4k-jpg">
+          <span class="terminal-option-bracket">[</span>
+          <span class="terminal-option-key">2</span>
+          <span class="terminal-option-bracket">]</span>
+          <span class="terminal-option-text">4K JPG wallpaper</span>
+          <span class="terminal-option-detail">3840×2160</span>
+        </div>
+        <div class="terminal-option" data-action="capture-hd-png">
+          <span class="terminal-option-bracket">[</span>
+          <span class="terminal-option-key">3</span>
+          <span class="terminal-option-bracket">]</span>
+          <span class="terminal-option-text">HD PNG</span>
+          <span class="terminal-option-detail">1920×1080</span>
+        </div>
+        <div class="terminal-status" id="capture-status"></div>
+      </div>
+    `;
+    this.container.appendChild(captureMenu);
+    this.captureMenu = captureMenu;
+    this.captureStatus = document.getElementById('capture-status');
+
+    // Theme Menu - Terminal Style
+    const themeMenu = document.createElement('div');
+    themeMenu.id = 'hud-theme-menu';
+    themeMenu.innerHTML = `
+      <div class="terminal-modal-header">
+        <div class="terminal-modal-title">
+          <span class="terminal-modal-prompt">$</span>
+          <span>theme_manager</span>
+        </div>
+        <div class="terminal-modal-close"></div>
+      </div>
+      <div class="terminal-modal-body">
+        <div class="terminal-option" data-action="save-theme">
+          <span class="terminal-option-bracket">[</span>
+          <span class="terminal-option-key">1</span>
+          <span class="terminal-option-bracket">]</span>
+          <span class="terminal-option-text">save current theme</span>
+          <span class="terminal-option-detail">to browser</span>
+        </div>
+        <div class="terminal-option" data-action="load-theme">
+          <span class="terminal-option-bracket">[</span>
+          <span class="terminal-option-key">2</span>
+          <span class="terminal-option-bracket">]</span>
+          <span class="terminal-option-text">load theme file</span>
+          <span class="terminal-option-detail">from disk</span>
+        </div>
+        <div class="terminal-option" data-action="export-theme">
+          <span class="terminal-option-bracket">[</span>
+          <span class="terminal-option-key">3</span>
+          <span class="terminal-option-bracket">]</span>
+          <span class="terminal-option-text">export theme</span>
+          <span class="terminal-option-detail">as JSON</span>
+        </div>
+        <div class="terminal-status" id="theme-status"></div>
+      </div>
+    `;
+    this.container.appendChild(themeMenu);
+    this.themeMenu = themeMenu;
+    this.themeStatus = document.getElementById('theme-status');
   }
 
   setupEventListeners() {
@@ -522,24 +968,60 @@ export default class HUD {
       if (e.key === 'h' || e.key === 'H') {
         this.toggleInfo();
       }
+      if (e.key === 'c' || e.key === 'C') {
+        this.toggleCaptureMenu();
+      }
+      if (e.key === 't' || e.key === 'T') {
+        this.toggleThemeMenu();
+      }
       if (e.key === 'Escape') {
         this.hideInfo();
+        this.hideCaptureMenu();
+        this.hideThemeMenu();
       }
       if ((e.key === 'm' || e.key === 'M') && this.hasBGM) {
         this.toggleMusic();
       }
     });
 
-    // Close button
+    // Close button for info panel
     const closeBtn = this.infoPanel.querySelector('.info-close');
     closeBtn?.addEventListener('click', () => this.hideInfo());
 
-    // Click outside to close
+    // Click outside to close info panel
     this.infoPanel.addEventListener('click', (e) => {
       if (e.target === this.infoPanel) {
         this.hideInfo();
       }
     });
+
+    // Close button for capture menu
+    const captureCloseBtn = this.captureMenu.querySelector(
+      '.terminal-modal-close',
+    );
+    captureCloseBtn?.addEventListener('click', () => this.hideCaptureMenu());
+
+    // Click outside to close capture menu
+    this.captureMenu.addEventListener('click', (e) => {
+      if (e.target === this.captureMenu) {
+        this.hideCaptureMenu();
+      }
+    });
+
+    // Close button for theme menu
+    const themeCloseBtn = this.themeMenu.querySelector('.terminal-modal-close');
+    themeCloseBtn?.addEventListener('click', () => this.hideThemeMenu());
+
+    // Click outside to close theme menu
+    this.themeMenu.addEventListener('click', (e) => {
+      if (e.target === this.themeMenu) {
+        this.hideThemeMenu();
+      }
+    });
+
+    // Capture and theme menu buttons
+    this.setupCaptureButtons();
+    this.setupThemeButtons();
   }
 
   setupMusicControl() {
@@ -592,6 +1074,8 @@ export default class HUD {
     this.isInfoVisible = !this.isInfoVisible;
     if (this.isInfoVisible) {
       this.infoPanel.classList.add('visible');
+      this.hideCaptureMenu();
+      this.hideThemeMenu();
     } else {
       this.infoPanel.classList.remove('visible');
     }
@@ -600,6 +1084,209 @@ export default class HUD {
   hideInfo() {
     this.isInfoVisible = false;
     this.infoPanel.classList.remove('visible');
+  }
+
+  toggleCaptureMenu() {
+    this.isCaptureMenuVisible = !this.isCaptureMenuVisible;
+    if (this.isCaptureMenuVisible) {
+      this.captureMenu.classList.add('visible');
+      this.hideInfo();
+      this.hideThemeMenu();
+    } else {
+      this.captureMenu.classList.remove('visible');
+    }
+  }
+
+  hideCaptureMenu() {
+    this.isCaptureMenuVisible = false;
+    this.captureMenu.classList.remove('visible');
+  }
+
+  toggleThemeMenu() {
+    this.isThemeMenuVisible = !this.isThemeMenuVisible;
+    if (this.isThemeMenuVisible) {
+      this.themeMenu.classList.add('visible');
+      this.hideInfo();
+      this.hideCaptureMenu();
+    } else {
+      this.themeMenu.classList.remove('visible');
+    }
+  }
+
+  hideThemeMenu() {
+    this.isThemeMenuVisible = false;
+    this.themeMenu.classList.remove('visible');
+  }
+
+  setupCaptureButtons() {
+    const options = this.captureMenu.querySelectorAll('.terminal-option');
+
+    options.forEach((option) => {
+      option.addEventListener('click', async () => {
+        const action = option.getAttribute('data-action');
+        await this.handleCaptureAction(action);
+      });
+    });
+
+    // Keyboard shortcuts for options
+    document.addEventListener('keydown', (e) => {
+      if (!this.isCaptureMenuVisible) return;
+
+      if (e.key === '1') {
+        this.handleCaptureAction('capture-4k-png');
+      } else if (e.key === '2') {
+        this.handleCaptureAction('capture-4k-jpg');
+      } else if (e.key === '3') {
+        this.handleCaptureAction('capture-hd-png');
+      }
+    });
+  }
+
+  setupThemeButtons() {
+    const options = this.themeMenu.querySelectorAll('.terminal-option');
+
+    options.forEach((option) => {
+      option.addEventListener('click', async () => {
+        const action = option.getAttribute('data-action');
+        await this.handleThemeAction(action);
+      });
+    });
+
+    // Keyboard shortcuts for options
+    document.addEventListener('keydown', (e) => {
+      if (!this.isThemeMenuVisible) return;
+
+      if (e.key === '1') {
+        this.handleThemeAction('save-theme');
+      } else if (e.key === '2') {
+        this.handleThemeAction('load-theme');
+      } else if (e.key === '3') {
+        this.handleThemeAction('export-theme');
+      }
+    });
+  }
+
+  async handleCaptureAction(action) {
+    // Dynamically import CaptureManager
+    const { default: CaptureManager } =
+      await import('../Utils/CaptureManager.class.js');
+    const captureManager = CaptureManager.getInstance();
+
+    this.showCaptureStatus('processing...', false);
+
+    try {
+      switch (action) {
+        case 'capture-4k-png':
+          await captureManager.downloadImage('png', 0.95, 3840, 2160);
+          this.showCaptureStatus('4k png wallpaper saved', false);
+          break;
+
+        case 'capture-4k-jpg':
+          await captureManager.downloadImage('jpg', 0.95, 3840, 2160);
+          this.showCaptureStatus('4k jpg wallpaper saved', false);
+          break;
+
+        case 'capture-hd-png':
+          await captureManager.downloadImage('png', 0.95, 1920, 1080);
+          this.showCaptureStatus('hd png saved', false);
+          break;
+
+        default:
+          this.showCaptureStatus('unknown action', true);
+      }
+
+      // Hide status after 3 seconds
+      setTimeout(() => {
+        this.hideCaptureStatus();
+      }, 3000);
+    } catch (error) {
+      console.error('Capture action failed:', error);
+      this.showCaptureStatus('operation failed', true);
+      setTimeout(() => {
+        this.hideCaptureStatus();
+      }, 3000);
+    }
+  }
+
+  async handleThemeAction(action) {
+    // Dynamically import CaptureManager
+    const { default: CaptureManager } =
+      await import('../Utils/CaptureManager.class.js');
+    const captureManager = CaptureManager.getInstance();
+
+    this.showThemeStatus('processing...', false);
+
+    try {
+      switch (action) {
+        case 'save-theme':
+          const success = captureManager.saveThemeToStorage('default');
+          if (success) {
+            // Log what was saved for debugging
+            const theme = captureManager.exportTheme();
+            console.log('Theme saved:', theme);
+            this.showThemeStatus('theme saved to browser', false);
+          } else {
+            this.showThemeStatus('failed to save theme', true);
+          }
+          break;
+
+        case 'load-theme':
+          try {
+            await captureManager.loadThemeFromFile();
+            this.showThemeStatus('theme loaded successfully', false);
+          } catch (error) {
+            this.showThemeStatus('failed to load theme', true);
+          }
+          break;
+
+        case 'export-theme':
+          captureManager.downloadTheme();
+          this.showThemeStatus('theme exported', false);
+          break;
+
+        default:
+          this.showThemeStatus('unknown action', true);
+      }
+
+      // Hide status after 3 seconds
+      setTimeout(() => {
+        this.hideThemeStatus();
+      }, 3000);
+    } catch (error) {
+      console.error('Theme action failed:', error);
+      this.showThemeStatus('operation failed', true);
+      setTimeout(() => {
+        this.hideThemeStatus();
+      }, 3000);
+    }
+  }
+
+  showCaptureStatus(message, isError = false) {
+    this.captureStatus.textContent = message;
+    this.captureStatus.classList.add('visible');
+    if (isError) {
+      this.captureStatus.classList.add('error');
+    } else {
+      this.captureStatus.classList.remove('error');
+    }
+  }
+
+  hideCaptureStatus() {
+    this.captureStatus.classList.remove('visible');
+  }
+
+  showThemeStatus(message, isError = false) {
+    this.themeStatus.textContent = message;
+    this.themeStatus.classList.add('visible');
+    if (isError) {
+      this.themeStatus.classList.add('error');
+    } else {
+      this.themeStatus.classList.remove('error');
+    }
+  }
+
+  hideThemeStatus() {
+    this.themeStatus.classList.remove('visible');
   }
 
   updateStats(fps, activity, nodes) {

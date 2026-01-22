@@ -8,6 +8,7 @@ import DebugPane from './Utils/DebugPane.class';
 import HUD from './UI/HUD.class';
 import AudioManager from './Utils/AudioManager.class';
 import KeyboardControls from './Input/Keyboard.class';
+import CaptureManager from './Utils/CaptureManager.class';
 
 export default class Game {
   constructor(canvas, resources, debugMode) {
@@ -36,6 +37,7 @@ export default class Game {
     this.audioManager = new AudioManager();
     this.hud = new HUD(this.audioManager, !!resources.items.bgm);
     this.keyboard = new KeyboardControls();
+    this.captureManager = new CaptureManager();
     this.isReady = false;
 
     // FPS tracking with rolling average for smoother display
@@ -61,12 +63,52 @@ export default class Game {
       this.audioManager.setBGM(this.resources.items.bgm);
     }
     
+    // Auto-load saved theme if available
+    this.loadSavedTheme();
+    
     this.isReady = true;
     
     // Start post-processing focus animation
     this.renderer.postProcessing.startFocusAnimation();
     
     return this;
+  }
+
+  loadSavedTheme() {
+    try {
+      const key = 'digital-brain-theme-default';
+      const json = localStorage.getItem(key);
+      
+      if (json) {
+        const theme = JSON.parse(json);
+        console.log('Loading saved theme...');
+        
+        // Import debug pane state
+        if (theme.settings && this.debug && this.debug.pane) {
+          this.debug.importState(theme.settings);
+        }
+
+        // Import camera position
+        if (theme.camera && this.camera && this.camera.cameraInstance) {
+          const cam = this.camera.cameraInstance;
+          cam.position.set(theme.camera.position.x, theme.camera.position.y, theme.camera.position.z);
+          cam.rotation.set(theme.camera.rotation.x, theme.camera.rotation.y, theme.camera.rotation.z);
+        }
+
+        // Import controls target
+        if (theme.controlsTarget && this.camera && this.camera.controls) {
+          this.camera.controls.target.set(
+            theme.controlsTarget.x,
+            theme.controlsTarget.y,
+            theme.controlsTarget.z
+          );
+        }
+        
+        console.log('Theme loaded successfully');
+      }
+    } catch (error) {
+      console.warn('Failed to load saved theme:', error);
+    }
   }
 
   static getInstance() {
@@ -148,6 +190,7 @@ export default class Game {
     if (this.debug) this.debug.dispose();
     if (this.hud) this.hud.destroy();
     if (this.audioManager) this.audioManager.destroy();
+    if (this.captureManager) this.captureManager.destroy();
 
     this.canvas = null;
     this.scene = null;

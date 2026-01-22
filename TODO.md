@@ -1,3 +1,3 @@
 - [x] Bg Music - ✅ Implemented with post-loading menu (keyboard + click support) + HUD toggle
-- [ ] Auto rotate feature
-- [ ] Save image feature & save theme feature
+- [x] Auto rotate feature
+- [x] Save image feature & save theme feature - ✅ Capture 4K wallpapers (PNG/JPG) + Theme export/import/save
