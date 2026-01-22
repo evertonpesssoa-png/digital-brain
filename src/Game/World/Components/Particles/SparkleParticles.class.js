@@ -123,6 +123,7 @@ export class SparkleParticleSystem {
         },
       },
       'Sparkle Particles',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -138,6 +139,7 @@ export class SparkleParticleSystem {
         },
       },
       'Sparkle Particles',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -153,6 +155,7 @@ export class SparkleParticleSystem {
         },
       },
       'Sparkle Particles',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -168,6 +171,7 @@ export class SparkleParticleSystem {
         },
       },
       'Sparkle Particles',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -183,6 +187,7 @@ export class SparkleParticleSystem {
         },
       },
       'Sparkle Particles',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -198,6 +203,7 @@ export class SparkleParticleSystem {
         },
       },
       'Sparkle Particles',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -210,6 +216,7 @@ export class SparkleParticleSystem {
         label: 'Animation Speed',
       },
       'Sparkle Particles',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -223,6 +230,7 @@ export class SparkleParticleSystem {
         },
       },
       'Sparkle Particles',
+      true, // Theme control - COLOR
     );
 
     this.debug.add(
@@ -236,6 +244,7 @@ export class SparkleParticleSystem {
         },
       },
       'Sparkle Particles',
+      true, // Theme control - COLOR
     );
   }
 }

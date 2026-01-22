@@ -380,6 +380,7 @@ export default class Brain {
           },
         },
         'Groove Particles',
+        false, // Not a theme control
       );
 
       this.debug.add(
@@ -392,6 +393,7 @@ export default class Brain {
           label: 'Particle Size',
         },
         'Groove Particles',
+        false, // Not a theme control
       );
 
       this.debug.add(
@@ -407,6 +409,7 @@ export default class Brain {
           },
         },
         'Groove Particles',
+        false, // Not a theme control
       );
 
       this.debug.add(
@@ -417,6 +420,7 @@ export default class Brain {
           label: 'Color 1',
         },
         'Groove Particles',
+        true, // Theme control - COLOR
       );
 
       this.debug.add(
@@ -427,6 +431,7 @@ export default class Brain {
           label: 'Color 2',
         },
         'Groove Particles',
+        true, // Theme control - COLOR
       );
 
       this.debug.add(
@@ -439,6 +444,7 @@ export default class Brain {
           label: 'Animation Speed',
         },
         'Groove Particles',
+        false, // Not a theme control
       );
 
       this.debug.add(
@@ -454,6 +460,7 @@ export default class Brain {
           },
         },
         'Groove Particles',
+        false, // Not a theme control
       );
 
       const particleSettings = {
@@ -474,6 +481,7 @@ export default class Brain {
           },
         },
         'Groove Particles',
+        false, // Not a theme control
       );
 
       this.debug.add(
@@ -487,6 +495,7 @@ export default class Brain {
           },
         },
         'Groove Particles',
+        false, // Not a theme control
       );
 
       const blendingModes = {
@@ -508,6 +517,7 @@ export default class Brain {
           },
         },
         'Groove Particles',
+        false, // Not a theme control
       );
     }
 
@@ -519,6 +529,7 @@ export default class Brain {
         label: 'Base Color',
       },
       'Brain',
+      true, // Theme control - COLOR
     );
 
     this.debug.add(
@@ -529,6 +540,7 @@ export default class Brain {
         label: 'Fresnel/Rim Color',
       },
       'Brain',
+      true, // Theme control - COLOR
     );
 
     this.debug.add(
@@ -541,6 +553,7 @@ export default class Brain {
         label: 'Fresnel Power',
       },
       'Brain',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -553,6 +566,7 @@ export default class Brain {
         label: 'Fresnel Intensity',
       },
       'Brain',
+      false, // Not a theme control
     );
 
     if (this.game.renderer && this.game.renderer.rendererInstance) {
@@ -568,6 +582,7 @@ export default class Brain {
           label: 'Exposure',
         },
         'Brain',
+        false,
       );
     }
 
@@ -589,6 +604,7 @@ export default class Brain {
         },
       },
       'Brain',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -601,6 +617,7 @@ export default class Brain {
         },
       },
       'Brain',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -617,6 +634,7 @@ export default class Brain {
         },
       },
       'Brain',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -633,6 +651,7 @@ export default class Brain {
         },
       },
       'Brain',
+      false, // Not a theme control
     );
   }
 

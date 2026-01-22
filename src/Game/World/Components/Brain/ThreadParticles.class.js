@@ -15,7 +15,43 @@ export default class ThreadParticles {
     this.particleSize = 30.0;
     this.enabled = true;
 
+    // Speed chaos settings
+    this.baseSpeedMultiplier = 1.0;
+    this.chaosSpeedMultiplier = 1.0;
+    this.maxChaosSpeed = 5.0;
+    this.isDragging = false;
+    this.easeK = 6.0;
+
     this.createParticles();
+    this.setupPointerListeners();
+  }
+
+  setupPointerListeners() {
+    window.addEventListener('pointerdown', () => {
+      this.isDragging = true;
+      this.randomizeParticleSpeeds();
+    });
+
+    window.addEventListener('pointerup', () => {
+      this.isDragging = false;
+    });
+
+    window.addEventListener('pointercancel', () => {
+      this.isDragging = false;
+    });
+  }
+
+  randomizeParticleSpeeds() {
+    if (!this.particlesGeometry) return;
+
+    const speedAttr = this.particlesGeometry.getAttribute('aSpeed');
+    
+    for (let i = 0; i < speedAttr.count; i++) {
+      // Randomize speed with more variation for chaos
+      speedAttr.array[i] = 0.5 + Math.random() * 2.5;
+    }
+    
+    speedAttr.needsUpdate = true;
   }
 
   createParticles() {
@@ -95,7 +131,7 @@ export default class ThreadParticles {
         let currentProgress = progressAttr.array[particleIndex];
         const speed = speedAttr.array[particleIndex];
 
-        currentProgress += this.time.delta * this.particleSpeed * speed * 0.1;
+        currentProgress += this.time.delta * this.particleSpeed * speed * this.chaosSpeedMultiplier * 0.1;
 
         if (currentProgress > 1.0) {
           currentProgress = currentProgress % 1.0;
@@ -117,9 +153,20 @@ export default class ThreadParticles {
     progressAttr.needsUpdate = true;
   }
 
+  lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
   update() {
     if (!this.enabled || !this.particlesMaterial) return;
+    
     this.particlesMaterial.uniforms.uTime.value = this.time.elapsedTime;
+    
+    // Interpolate speed multiplier based on drag state
+    const targetSpeed = this.isDragging ? this.maxChaosSpeed : this.baseSpeedMultiplier;
+    const lerpFactor = Math.min(this.time.delta * this.easeK, 1.0);
+    this.chaosSpeedMultiplier = this.lerp(this.chaosSpeedMultiplier, targetSpeed, lerpFactor);
+    
     this.updateParticlePositions();
   }
 

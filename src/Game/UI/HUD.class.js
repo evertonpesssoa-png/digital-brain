@@ -44,14 +44,15 @@ export default class HUD {
           top: 0;
           left: 0;
           right: 0;
-          height: 60px;
           display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 0 32px;
+          flex-direction: column;
+          justify-content: center;
+          align-items: flex-start;
+          padding: 20px;
           opacity: 0;
           animation: slideDown 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
           pointer-events: auto;
+          gap: 8px;
         }
 
         @keyframes slideDown {
@@ -130,7 +131,7 @@ export default class HUD {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          padding: 0 32px;
+          padding: 20px;
           opacity: 0;
           animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards;
           pointer-events: auto;
@@ -296,7 +297,7 @@ export default class HUD {
         @media (max-width: 768px) {
           #hud-header,
           #hud-footer {
-            padding: 0 16px;
+            padding: 16px;
             height: auto;
             min-height: 50px;
           }
@@ -336,6 +337,19 @@ export default class HUD {
           #hud-info-panel {
             min-width: 90%;
             padding: 24px;
+          }
+        }
+
+        /* Mobile - Move header to bottom */
+        @media (max-width: 468px) {
+          #hud-header {
+            top: auto;
+            bottom: 70px;
+            animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
+          }
+
+          #hud-footer {
+            padding-bottom: 16px;
           }
         }
       </style>

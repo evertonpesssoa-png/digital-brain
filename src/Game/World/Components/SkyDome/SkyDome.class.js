@@ -58,7 +58,7 @@ export default class SkyDome {
     }
 
     setupDebugGUI() {
-        if (!this.game.isDebugEnabled || !this.game.debug) return;
+        if (!this.game.debug) return;
 
         const debug = this.game.debug;
         
@@ -67,7 +67,8 @@ export default class SkyDome {
             this.config,
             'speed',
             { min: 0, max: 2, step: 0.01, label: 'Animation Speed' },
-            'Sky Dome'
+            'Sky Dome',
+            false, // Not a theme control
         );
 
         // Add opacity control
@@ -81,7 +82,8 @@ export default class SkyDome {
                 label: 'Opacity',
                 onChange: (value) => this.setOpacity(value)
             },
-            'Sky Dome'
+            'Sky Dome',
+            false, // Not a theme control
         );
 
         // Add tint color control
@@ -92,7 +94,8 @@ export default class SkyDome {
                 label: 'Tint Color',
                 onChange: (value) => this.setTint(value)
             },
-            'Sky Dome'
+            'Sky Dome',
+            true, // Theme control - COLOR
         );
     }
 

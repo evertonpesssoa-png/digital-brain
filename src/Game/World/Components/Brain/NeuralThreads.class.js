@@ -418,6 +418,7 @@ export default class NeuralThreads {
         label: 'Mouse Repulsion',
       },
       'Mouse Interaction',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -430,6 +431,7 @@ export default class NeuralThreads {
         label: 'Repulsion Radius',
       },
       'Mouse Interaction',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -442,6 +444,7 @@ export default class NeuralThreads {
         label: 'Repulsion Strength',
       },
       'Mouse Interaction',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -454,6 +457,7 @@ export default class NeuralThreads {
         label: 'Smoothness',
       },
       'Mouse Interaction',
+      false, // Not a theme control
     );
 
     if (this.threadParticles) {
@@ -470,6 +474,7 @@ export default class NeuralThreads {
           },
         },
         'Thread Particles',
+        false, // Not a theme control
       );
 
       this.debug.add(
@@ -482,6 +487,7 @@ export default class NeuralThreads {
           label: 'Particle Speed',
         },
         'Thread Particles',
+        false, // Not a theme control
       );
 
       this.debug.add(
@@ -494,6 +500,7 @@ export default class NeuralThreads {
           label: 'Particle Size',
         },
         'Thread Particles',
+        false, // Not a theme control
       );
 
       this.debug.add(
@@ -504,6 +511,7 @@ export default class NeuralThreads {
           label: 'Start Color',
         },
         'Thread Particles',
+        true, // Theme control - COLOR
       );
 
       this.debug.add(
@@ -514,6 +522,7 @@ export default class NeuralThreads {
           label: 'End Color',
         },
         'Thread Particles',
+        true, // Theme control - COLOR
       );
 
       const particleVisibility = { visible: true };
@@ -527,6 +536,7 @@ export default class NeuralThreads {
           },
         },
         'Thread Particles',
+        false, // Not a theme control
       );
     }
 
@@ -543,6 +553,7 @@ export default class NeuralThreads {
         },
       },
       'Neural Threads',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -558,6 +569,7 @@ export default class NeuralThreads {
         },
       },
       'Neural Threads',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -573,6 +585,7 @@ export default class NeuralThreads {
         },
       },
       'Neural Threads',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -588,6 +601,7 @@ export default class NeuralThreads {
         },
       },
       'Neural Threads',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -603,6 +617,7 @@ export default class NeuralThreads {
         },
       },
       'Neural Threads',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -618,6 +633,7 @@ export default class NeuralThreads {
         },
       },
       'Neural Threads',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -633,6 +649,7 @@ export default class NeuralThreads {
         },
       },
       'Neural Threads',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -648,6 +665,7 @@ export default class NeuralThreads {
         },
       },
       'Neural Threads',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -663,6 +681,7 @@ export default class NeuralThreads {
         },
       },
       'Neural Threads',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -678,6 +697,7 @@ export default class NeuralThreads {
         },
       },
       'Neural Threads',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -693,6 +713,7 @@ export default class NeuralThreads {
         },
       },
       'Neural Threads',
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -711,6 +732,7 @@ export default class NeuralThreads {
         },
       },
       'Neural Threads',
+      false, // Not a theme control
     );
 
     const threadColor = { value: 0xb089ff };
@@ -727,6 +749,7 @@ export default class NeuralThreads {
         },
       },
       'Neural Threads',
+      true, // Theme control - COLOR
     );
 
     const visibility = { visible: true };
@@ -742,6 +765,7 @@ export default class NeuralThreads {
         },
       },
       'Neural Threads',
+      false, // Not a theme control
     );
   }
 

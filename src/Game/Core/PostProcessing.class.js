@@ -4,6 +4,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
 import { VignettePass } from '../Passes/Vignette.pass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import gsap from 'gsap';
 import Game from '../Game.class';
 
 export default class PostProcessing {
@@ -28,12 +29,20 @@ export default class PostProcessing {
     };
 
     this.baseFocus = this.params.focus;
+    this.adjustedFocus = this.params.focus;
+    this.baseVignetteOffset = this.params.vignetteOffset;
+    this.baseVignetteDarkness = this.params.vignetteDarkness;
+
+    // Animation state
+    this.animationTimeline = null;
+    this.isAnimating = false;
+    this.hasPlayedIntro = false;
 
     this.setupComposer();
     this.setupPasses();
     this.updateBokehFocusForAspectRatio();
 
-    if (this.isDebugEnabled) {
+    if (this.debug) {
       this.initDebugControls();
     }
   }
@@ -155,6 +164,7 @@ export default class PostProcessing {
         label: 'Enable Post-Processing',
       },
       folder,
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -167,6 +177,7 @@ export default class PostProcessing {
         step: 0.1,
       },
       folder,
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -179,6 +190,7 @@ export default class PostProcessing {
         step: 0.0001,
       },
       folder,
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -191,6 +203,7 @@ export default class PostProcessing {
         step: 0.001,
       },
       folder,
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -203,6 +216,7 @@ export default class PostProcessing {
         step: 0.01,
       },
       folder,
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -215,6 +229,7 @@ export default class PostProcessing {
         step: 0.1,
       },
       folder,
+      false, // Not a theme control
     );
 
     this.debug.add(
@@ -225,6 +240,7 @@ export default class PostProcessing {
         color: true,
       },
       folder,
+      true, // Theme control - COLOR
     );
   }
 
@@ -233,10 +249,10 @@ export default class PostProcessing {
   updateBokehFocusForAspectRatio() {
     const ratioOverflow = this.camera.ratioOverflow;
     const additionalFocus = this.baseFocus * ratioOverflow * 0.65;
-    const adjustedFocus = this.baseFocus + additionalFocus;
-    
+    this.adjustedFocus = this.baseFocus + additionalFocus;
+
     if (this.bokehPass) {
-      this.bokehPass.uniforms.focus.value = adjustedFocus;
+      this.bokehPass.uniforms.focus.value = this.adjustedFocus;
     }
   }
 
@@ -259,7 +275,218 @@ export default class PostProcessing {
     }
   }
 
+  /**
+   * Start the focus animation loop with intro animation
+   * Randomly shifts focus and vignette parameters every 2-5 seconds
+   */
+  startFocusAnimation() {
+    this.isAnimating = true;
+
+    if (!this.hasPlayedIntro) {
+      this.playIntroAnimation();
+    } else {
+      this.animateFocusShift();
+    }
+  }
+
+  /**
+   * Play the initial vignette intro animation
+   * Starts with almost full screen vignette (very low offset) and opens up
+   */
+  playIntroAnimation() {
+    this.hasPlayedIntro = true;
+
+    // Set initial almost full screen vignette - very low offset = almost black screen
+    this.vignettePass.uniforms.offset.value = 0.01;
+    this.vignettePass.uniforms.darkness.value = 2.1;
+
+    // Animate offset to base value (opening effect - very dark to normal)
+    gsap.to(this.vignettePass.uniforms.offset, {
+      value: this.baseVignetteOffset,
+      duration: 3.0,
+      ease: 'power2.out',
+    });
+
+    // Animate darkness to base value
+    gsap.to(this.vignettePass.uniforms.darkness, {
+      value: this.baseVignetteDarkness,
+      duration: 3.0,
+      ease: 'power2.out',
+      onComplete: () => {
+        // Start the continuous animation loop
+        this.animateFocusShift();
+      },
+    });
+  }
+
+  /**
+   * Stop the focus animation
+   */
+  stopFocusAnimation() {
+    this.isAnimating = false;
+    if (this.animationTimeline) {
+      this.animationTimeline.kill();
+      this.animationTimeline = null;
+    }
+    // Kill any pending delayed calls
+    gsap.killTweensOf(this.animateFocusShift);
+  }
+
+  /**
+   * Animate a burst of fast chaotic focus shifts, then return to base
+   */
+  animateFocusShift() {
+    if (!this.isAnimating) return;
+
+    // Kill existing timeline if any
+    if (this.animationTimeline) {
+      this.animationTimeline.kill();
+    }
+
+    // Create timeline for chaotic burst + return + wait
+    this.animationTimeline = gsap.timeline({
+      onComplete: () => {
+        // Random wait time before next burst (6-8 seconds)
+        const waitTime = gsap.utils.random(6, 8);
+        gsap.delayedCall(waitTime, () => {
+          this.animateFocusShift();
+        });
+      },
+    });
+
+    // Number of shifts in the burst (1.5-4 rapid shifts) - reduced for less chaos
+    const burstCount = Math.floor(gsap.utils.random(1.5, 4));
+    let currentTime = 0;
+
+    // Create rapid shifts
+    for (let i = 0; i < burstCount; i++) {
+      const shiftDuration = gsap.utils.random(0.4, 0.9); // Slightly slower for smoother feel
+
+      // More subtle random target values
+      const targetFocus = this.adjustedFocus + gsap.utils.random(-0.8, 1.2);
+      const targetVignetteOffset =
+        this.baseVignetteOffset + gsap.utils.random(-0.15, 0.2);
+      const targetVignetteDarkness =
+        this.baseVignetteDarkness + gsap.utils.random(-0.6, 0.8);
+      const targetAperture =
+        this.params.aperture + gsap.utils.random(-0.01, 0.015);
+      const targetMaxBlur =
+        this.params.maxblur + gsap.utils.random(-0.005, 0.01);
+
+      // Smoother easing options
+      const eases = ['power1.inOut', 'power2.inOut', 'sine.inOut'];
+      const randomEase = eases[Math.floor(Math.random() * eases.length)];
+
+      // Add chaotic shift to timeline
+      this.animationTimeline.to(
+        this.bokehPass.uniforms.focus,
+        {
+          value: targetFocus,
+          duration: shiftDuration,
+          ease: randomEase,
+        },
+        currentTime,
+      );
+
+      this.animationTimeline.to(
+        this.bokehPass.uniforms.aperture,
+        {
+          value: targetAperture,
+          duration: shiftDuration,
+          ease: randomEase,
+        },
+        currentTime,
+      );
+
+      this.animationTimeline.to(
+        this.bokehPass.uniforms.maxblur,
+        {
+          value: targetMaxBlur,
+          duration: shiftDuration,
+          ease: randomEase,
+        },
+        currentTime,
+      );
+
+      this.animationTimeline.to(
+        this.vignettePass.uniforms.offset,
+        {
+          value: targetVignetteOffset,
+          duration: shiftDuration,
+          ease: randomEase,
+        },
+        currentTime,
+      );
+
+      this.animationTimeline.to(
+        this.vignettePass.uniforms.darkness,
+        {
+          value: targetVignetteDarkness,
+          duration: shiftDuration,
+          ease: randomEase,
+        },
+        currentTime,
+      );
+
+      currentTime += shiftDuration;
+    }
+
+    // After burst, smoothly return to original base values
+    const returnDuration = gsap.utils.random(1.5, 2.5);
+
+    this.animationTimeline.to(
+      this.bokehPass.uniforms.focus,
+      {
+        value: this.adjustedFocus,
+        duration: returnDuration,
+        ease: 'power2.out',
+      },
+      currentTime,
+    );
+
+    this.animationTimeline.to(
+      this.bokehPass.uniforms.aperture,
+      {
+        value: this.params.aperture,
+        duration: returnDuration,
+        ease: 'power2.out',
+      },
+      currentTime,
+    );
+
+    this.animationTimeline.to(
+      this.bokehPass.uniforms.maxblur,
+      {
+        value: this.params.maxblur,
+        duration: returnDuration,
+        ease: 'power2.out',
+      },
+      currentTime,
+    );
+
+    this.animationTimeline.to(
+      this.vignettePass.uniforms.offset,
+      {
+        value: this.baseVignetteOffset,
+        duration: returnDuration,
+        ease: 'power2.out',
+      },
+      currentTime,
+    );
+
+    this.animationTimeline.to(
+      this.vignettePass.uniforms.darkness,
+      {
+        value: this.baseVignetteDarkness,
+        duration: returnDuration,
+        ease: 'power2.out',
+      },
+      currentTime,
+    );
+  }
+
   dispose() {
+    this.stopFocusAnimation();
     this.composer.dispose();
   }
 }

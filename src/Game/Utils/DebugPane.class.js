@@ -30,10 +30,11 @@ export default class DebugPane {
     this.controllers = new Map();
     this.monitors = new Map();
     this.styleElement = null;
+    this.isDebugMode = options.isDebugMode !== false; // Default to true for backward compatibility
 
     this.options = {
-      title: options.title || 'Debug',
-      expanded: options.expanded !== false,
+      title: options.title || (this.isDebugMode ? 'Debug' : 'Customize Theme'),
+      expanded: options.expanded !== undefined ? options.expanded : this.isDebugMode, // Closed in theme mode, open in debug mode
       container: options.container || null,
     };
 
@@ -192,9 +193,11 @@ export default class DebugPane {
    */
   addFolder(name, options = {}) {
     if (!this.folders.has(name)) {
+      // In non-debug mode (theme mode), expand all folders by default
+      const shouldExpand = !this.isDebugMode || options.expanded || false;
       const folder = this.pane.addFolder({
         title: name,
-        expanded: options.expanded || false,
+        expanded: shouldExpand,
       });
       this.folders.set(name, folder);
     }
@@ -204,9 +207,15 @@ export default class DebugPane {
   /**
    * Add a control binding - auto-detects type based on value
    * Compatible with DebugGUI.add()
+   * @param {boolean} isThemeControl - Whether this is a theme/color control (shown in non-debug mode)
    */
-  add(targetObject, targetProperty, options = {}, folderName = null) {
+  add(targetObject, targetProperty, options = {}, folderName = null, isThemeControl = false) {
     try {
+      // In non-debug mode, only show theme controls
+      if (!this.isDebugMode && !isThemeControl) {
+        return null;
+      }
+
       const target = folderName ? this.addFolder(folderName) : this.pane;
       const value = targetObject[targetProperty];
       const label = options.label || targetProperty;

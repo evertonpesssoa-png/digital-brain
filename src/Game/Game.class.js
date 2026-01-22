@@ -16,7 +16,10 @@ export default class Game {
 
     this.isDebugEnabled = debugMode;
     if (this.isDebugEnabled) {
-      this.debug = new DebugPane();
+      this.debug = new DebugPane({ isDebugMode: true });
+    } else {
+      // In non-debug mode, create a theme-only pane
+      this.debug = new DebugPane({ isDebugMode: false, title: 'Customize Theme' });
     }
 
     this.canvas = canvas;
@@ -49,6 +52,10 @@ export default class Game {
   async initialize(onProgress) {
     await this.world.initialize(onProgress);
     this.isReady = true;
+    
+    // Start post-processing focus animation
+    this.renderer.postProcessing.startFocusAnimation();
+    
     return this;
   }
 
