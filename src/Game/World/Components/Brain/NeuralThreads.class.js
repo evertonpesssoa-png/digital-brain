@@ -30,11 +30,23 @@ export default class NeuralThreads {
     this.waveFrequency = 3.8;
     this.clusterSpread = 0.1;
 
+    // Animation wave settings
+    this.animationEnabled = true;
+    this.animationSpeed = 3.0;
+    this.animationAmplitude = 0.03;
+    this.animationFrequency = 2.0;
+
     // Mouse repulsion settings
     this.mouseRepulsionEnabled = true;
     this.mouseRepulsionRadius = 0.35;
     this.mouseRepulsionStrength = 0.08;
     this.repulsionSmoothness = 0.15;
+
+    // Performance optimization
+    this.updateThrottle = 0;
+    this.updateInterval = 1; // Update every N frames
+    this.lastMousePos = new THREE.Vector3();
+    this.mouseMovementThreshold = 0.01;
 
     this.createThreads();
     this.threadParticles = new ThreadParticles(this.threads);
@@ -229,6 +241,33 @@ export default class NeuralThreads {
     // Store original positions for deformation
     const originalPositions = new Float32Array(geometry.attributes.position.array);
 
+    // Pre-calculate perpendicular vectors for each ring to avoid recalculating every frame
+    const perpVectors = [];
+    for (let i = 0; i <= tubeSegments; i++) {
+      const t = i / tubeSegments;
+      const nextT = Math.min(t + 0.01, 1.0);
+      const prevT = Math.max(t - 0.01, 0.0);
+      const nextPoint = curve.getPointAt(nextT);
+      const prevPoint = curve.getPointAt(prevT);
+      
+      const tangent = new THREE.Vector3()
+        .subVectors(nextPoint, prevPoint)
+        .normalize();
+      
+      let perp1 = new THREE.Vector3();
+      if (Math.abs(tangent.x) < 0.9) {
+        perp1.set(0, tangent.z, -tangent.y).normalize();
+      } else {
+        perp1.set(-tangent.z, 0, tangent.x).normalize();
+      }
+      
+      const perp2 = new THREE.Vector3()
+        .crossVectors(tangent, perp1)
+        .normalize();
+      
+      perpVectors.push({ perp1, perp2 });
+    }
+
     return {
       mesh,
       geometry,
@@ -237,16 +276,28 @@ export default class NeuralThreads {
       points,
       originalPositions,
       tubeSegments,
+      perpVectors,
       offset: this.rng.random(),
       clusterIndex: -1,
+      needsUpdate: false,
     };
   }
 
   updateMouseRepulsion() {
-    if (!this.mouseRepulsionEnabled || !this.mouse.isActive) {
+    if (!this.mouseRepulsionEnabled) {
+      return;
+    }
+
+    if (!this.mouse.isActive) {
+      // Only update if threads were previously deformed
+      const anyNeedsReset = this.threads.some(t => t.needsUpdate);
+      if (!anyNeedsReset) return;
+
       // Smoothly return to original positions
       this.threads.forEach((thread) => {
-        this.deformThread(thread, null, 0);
+        if (thread.needsUpdate) {
+          this.deformThread(thread, null, 0);
+        }
       });
       return;
     }
@@ -275,37 +326,34 @@ export default class NeuralThreads {
     
     // If thread center is far from ray, skip this thread
     if (centerDistance > this.mouseRepulsionRadius * 2) {
+      // If thread was previously affected, reset it
+      if (thread.needsUpdate) {
+        this.resetThreadToOriginal(thread);
+      }
       return;
     }
 
     let hasChanged = false;
 
-    // Process each ring of vertices along the tube
+    // Process all rings to avoid zigzag
     for (let i = 0; i <= tubeSegments; i++) {
-      // Get the center point of this ring from the original curve
       const t = i / tubeSegments;
       const curvePoint = thread.curve.getPointAt(t);
 
       let offset = new THREE.Vector3(0, 0, 0);
 
       if (ray && intensity > 0) {
-        // Find closest point on ray to this vertex
         const closestPoint = new THREE.Vector3();
         ray.closestPointToPoint(curvePoint, closestPoint);
         
-        // Calculate distance from vertex to ray
         const distance = curvePoint.distanceTo(closestPoint);
 
         if (distance < this.mouseRepulsionRadius) {
-          // Calculate repulsion direction (perpendicular to ray)
           const repulsionDir = new THREE.Vector3()
             .subVectors(curvePoint, closestPoint)
             .normalize();
 
-          // Smooth falloff based on distance from ray
           const falloff = Math.pow(1 - (distance / this.mouseRepulsionRadius), 2);
-          
-          // Distance along thread affects strength (middle deforms more)
           const threadFalloff = Math.sin(t * Math.PI);
           
           const strength = this.mouseRepulsionStrength * falloff * threadFalloff * intensity;
@@ -314,11 +362,11 @@ export default class NeuralThreads {
       }
 
       // Apply offset to all vertices in this ring
-      for (let j = 0; j < verticesPerRing; j++) {
-        const vertexIndex = i * verticesPerRing + j;
+      const ringStart = i * verticesPerRing;
+      const ringEnd = ringStart + verticesPerRing;
+      for (let vertexIndex = ringStart; vertexIndex < ringEnd; vertexIndex++) {
         const baseIndex = vertexIndex * 3;
 
-        // Lerp between current position and target position
         const targetX = originalPositions[baseIndex] + offset.x;
         const targetY = originalPositions[baseIndex + 1] + offset.y;
         const targetZ = originalPositions[baseIndex + 2] + offset.z;
@@ -338,6 +386,27 @@ export default class NeuralThreads {
 
     if (hasChanged) {
       positions.needsUpdate = true;
+      thread.needsUpdate = true;
+    }
+  }
+
+  resetThreadToOriginal(thread) {
+    const positions = thread.geometry.attributes.position;
+    const originalPositions = thread.originalPositions;
+    
+    let hasChanged = false;
+    for (let i = 0; i < originalPositions.length; i++) {
+      const delta = (originalPositions[i] - positions.array[i]) * this.repulsionSmoothness;
+      if (Math.abs(delta) > 0.0001) {
+        positions.array[i] += delta;
+        hasChanged = true;
+      }
+    }
+    
+    if (hasChanged) {
+      positions.needsUpdate = true;
+    } else {
+      thread.needsUpdate = false;
     }
   }
 
@@ -409,6 +478,56 @@ export default class NeuralThreads {
 
   setupDebug() {
     if (!this.debug) return;
+
+    // Animation Controls
+    this.debug.add(
+      this,
+      'animationEnabled',
+      {
+        label: 'Wave Animation',
+      },
+      'Neural Threads',
+      false,
+    );
+
+    this.debug.add(
+      this,
+      'animationSpeed',
+      {
+        min: 0.0,
+        max: 3.0,
+        step: 0.1,
+        label: 'Animation Speed',
+      },
+      'Neural Threads',
+      false,
+    );
+
+    this.debug.add(
+      this,
+      'animationAmplitude',
+      {
+        min: 0.0,
+        max: 0.1,
+        step: 0.005,
+        label: 'Wave Amplitude',
+      },
+      'Neural Threads',
+      false,
+    );
+
+    this.debug.add(
+      this,
+      'animationFrequency',
+      {
+        min: 0.5,
+        max: 8.0,
+        step: 0.5,
+        label: 'Wave Frequency',
+      },
+      'Neural Threads',
+      false,
+    );
 
     // Mouse Repulsion Controls
     this.debug.add(
@@ -769,7 +888,65 @@ export default class NeuralThreads {
     );
   }
 
+  updateWaveAnimation() {
+    if (!this.animationEnabled) return;
+
+    // Throttle updates for better performance
+    this.updateThrottle++;
+    if (this.updateThrottle < this.updateInterval) return;
+    this.updateThrottle = 0;
+
+    const time = this.time.elapsedTime * this.animationSpeed;
+
+    this.threads.forEach((thread) => {
+      const positions = thread.geometry.attributes.position;
+      const originalPositions = thread.originalPositions;
+      const tubeSegments = thread.tubeSegments;
+      const radialSegments = 8;
+      const verticesPerRing = radialSegments + 1;
+
+      // Use thread's unique offset for variation
+      const phaseOffset = thread.offset * Math.PI * 2;
+
+      // Process all rings but use pre-calculated vectors
+      for (let i = 0; i <= tubeSegments; i++) {
+        const t = i / tubeSegments;
+        
+        // Amplitude increases from 0 at start to full at end
+        // Using quadratic easing for smoother transition
+        const amplitudeFalloff = t * t;
+        
+        // Create traveling wave along the thread
+        const wave1 = Math.sin(t * Math.PI * this.animationFrequency + time + phaseOffset);
+        const wave2 = Math.cos(t * Math.PI * this.animationFrequency * 1.3 + time * 0.7 + phaseOffset);
+        
+        // Use pre-calculated perpendicular vectors
+        const { perp1, perp2 } = thread.perpVectors[i];
+        
+        // Calculate wave offset with increasing amplitude along thread length
+        const amplitude = this.animationAmplitude * amplitudeFalloff;
+        const waveOffsetX = perp1.x * wave1 * amplitude + perp2.x * wave2 * amplitude;
+        const waveOffsetY = perp1.y * wave1 * amplitude + perp2.y * wave2 * amplitude;
+        const waveOffsetZ = perp1.z * wave1 * amplitude + perp2.z * wave2 * amplitude;
+        
+        // Apply the same offset to all vertices in this ring
+        const ringStart = i * verticesPerRing;
+        const ringEnd = ringStart + verticesPerRing;
+        for (let vertexIndex = ringStart; vertexIndex < ringEnd; vertexIndex++) {
+          const baseIndex = vertexIndex * 3;
+
+          positions.array[baseIndex] = originalPositions[baseIndex] + waveOffsetX;
+          positions.array[baseIndex + 1] = originalPositions[baseIndex + 1] + waveOffsetY;
+          positions.array[baseIndex + 2] = originalPositions[baseIndex + 2] + waveOffsetZ;
+        }
+      }
+
+      positions.needsUpdate = true;
+    });
+  }
+
   update() {
+    this.updateWaveAnimation();
     this.updateMouseRepulsion();
     
     if (this.threadParticles) {

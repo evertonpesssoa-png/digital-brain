@@ -40,10 +40,19 @@ export default class Brain {
       vertexShader: vertexShaderBrain,
       fragmentShader: fragmentShaderBrain,
       uniforms: {
+        // Base colors
         uBaseColor: { value: new THREE.Color(0x492469) },
         uFresnelColor: { value: new THREE.Color(0xb3a1cf) },
         uFresnelPower: { value: 2.5 },
         uFresnelIntensity: { value: 1.2 },
+
+        // Specular for wet/slimy appearance
+        uSpecularIntensity: { value: 0.6 },
+        uSpecularShininess: { value: 32.0 },
+        uRoughness: { value: 0.3 },
+
+        // Light position
+        uLightPosition: { value: new THREE.Vector3(2.0, 3.0, 2.0) },
       },
       side: THREE.FrontSide,
       depthWrite: true,
@@ -567,6 +576,86 @@ export default class Brain {
       },
       'Brain',
       false, // Not a theme control
+    );
+
+    // Specular controls for wet look
+    this.debug.add(
+      this.material.uniforms.uSpecularIntensity,
+      'value',
+      {
+        min: 0.0,
+        max: 2.0,
+        step: 0.05,
+        label: 'Specular Intensity',
+      },
+      'Brain',
+      false,
+    );
+
+    this.debug.add(
+      this.material.uniforms.uSpecularShininess,
+      'value',
+      {
+        min: 1.0,
+        max: 128.0,
+        step: 1.0,
+        label: 'Specular Shininess',
+      },
+      'Brain',
+      false,
+    );
+
+    this.debug.add(
+      this.material.uniforms.uRoughness,
+      'value',
+      {
+        min: 0.0,
+        max: 1.0,
+        step: 0.05,
+        label: 'Roughness',
+      },
+      'Brain',
+      false,
+    );
+
+    // Light position controls
+    this.debug.add(
+      this.material.uniforms.uLightPosition.value,
+      'x',
+      {
+        min: -5.0,
+        max: 5.0,
+        step: 0.1,
+        label: 'Light X',
+      },
+      'Brain',
+      false,
+    );
+
+    this.debug.add(
+      this.material.uniforms.uLightPosition.value,
+      'y',
+      {
+        min: -5.0,
+        max: 5.0,
+        step: 0.1,
+        label: 'Light Y',
+      },
+      'Brain',
+      false,
+    );
+
+    this.debug.add(
+      this.material.uniforms.uLightPosition.value,
+      'z',
+      {
+        min: -5.0,
+        max: 5.0,
+        step: 0.1,
+        label: 'Light Z',
+      },
+      'Brain',
+      false,
     );
 
     if (this.game.renderer && this.game.renderer.rendererInstance) {

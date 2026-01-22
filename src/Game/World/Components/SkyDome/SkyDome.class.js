@@ -12,8 +12,11 @@ export default class SkyDome {
         this.config = {
             speed: 5.2,
             opacity: 0.38,
-            tint: new THREE.Color(0xb5aff2),
+            tint: new THREE.Color(0x772599),
         };
+
+        // Cache uniform references for faster access
+        this.uniforms = null;
 
         this.init();
         this.setupDebugGUI();
@@ -37,24 +40,27 @@ export default class SkyDome {
         this.mesh = new THREE.Mesh(geometry, material);
         this.mesh.renderOrder = -100;
         this.mesh.matrixAutoUpdate = false;
+        this.mesh.updateMatrix(); // Update matrix once since auto-update is disabled
+
+        // Cache uniform references
+        this.uniforms = material.uniforms;
 
         this.scene.add(this.mesh);
     }
 
     update(elapsedTime) {
-        if (this.mesh) {
-            this.mesh.material.uniforms.uTime.value = elapsedTime * this.config.speed;
-        }
+        // Direct uniform access without null check (mesh always exists after init)
+        this.uniforms.uTime.value = elapsedTime * this.config.speed;
     }
 
     setOpacity(value) {
         this.config.opacity = value;
-        this.mesh.material.uniforms.uOpacity.value = value;
+        this.uniforms.uOpacity.value = value;
     }
 
     setTint(color) {
         this.config.tint.set(color);
-        this.mesh.material.uniforms.uTint.value = this.config.tint;
+        this.uniforms.uTint.value = this.config.tint;
     }
 
     setupDebugGUI() {

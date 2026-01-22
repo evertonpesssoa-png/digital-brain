@@ -18,7 +18,7 @@ export default class ThreadParticles {
     // Speed chaos settings
     this.baseSpeedMultiplier = 1.0;
     this.chaosSpeedMultiplier = 1.0;
-    this.maxChaosSpeed = 5.0;
+    this.maxChaosSpeed = 7.0;
     this.isDragging = false;
     this.easeK = 6.0;
 
@@ -125,7 +125,9 @@ export default class ThreadParticles {
     let particleIndex = 0;
 
     this.threads.forEach((thread) => {
-      const curve = thread.curve;
+      // Sample directly from the deformed geometry instead of the static curve
+      const threadPositions = thread.geometry.attributes.position;
+      const positionCount = threadPositions.count;
 
       for (let i = 0; i < this.particlesPerThread; i++) {
         let currentProgress = progressAttr.array[particleIndex];
@@ -139,7 +141,8 @@ export default class ThreadParticles {
 
         progressAttr.array[particleIndex] = currentProgress;
 
-        const point = curve.getPointAt(currentProgress);
+        // Sample position from the actual deformed geometry
+        const point = this.sampleThreadPosition(threadPositions, currentProgress, positionCount);
 
         positionAttr.array[particleIndex * 3] = point.x;
         positionAttr.array[particleIndex * 3 + 1] = point.y;
@@ -151,6 +154,47 @@ export default class ThreadParticles {
 
     positionAttr.needsUpdate = true;
     progressAttr.needsUpdate = true;
+  }
+
+  sampleThreadPosition(threadPositions, progress, positionCount) {
+    // TubeGeometry creates a ring of vertices for each segment
+    // We need to find the center of each ring to follow the thread path
+    const radialSegments = 4; // From NeuralThreads.class.js TubeGeometry creation
+    const segmentCount = Math.floor(positionCount / (radialSegments + 1));
+    
+    // Find which segment we're on
+    const exactSegment = progress * (segmentCount - 1);
+    const segmentIndex = Math.floor(exactSegment);
+    const segmentProgress = exactSegment - segmentIndex;
+    
+    // Get the center point of the current and next segment rings
+    const getCurrentRingCenter = (index) => {
+      const ringStartIndex = index * (radialSegments + 1);
+      let x = 0, y = 0, z = 0;
+      
+      // Average all vertices in the ring to get center
+      for (let i = 0; i < radialSegments + 1; i++) {
+        const vertexIndex = ringStartIndex + i;
+        if (vertexIndex < positionCount) {
+          x += threadPositions.array[vertexIndex * 3];
+          y += threadPositions.array[vertexIndex * 3 + 1];
+          z += threadPositions.array[vertexIndex * 3 + 2];
+        }
+      }
+      
+      const divisor = radialSegments + 1;
+      return new THREE.Vector3(x / divisor, y / divisor, z / divisor);
+    };
+    
+    const currentCenter = getCurrentRingCenter(segmentIndex);
+    
+    // Interpolate with next segment if not at the end
+    if (segmentIndex < segmentCount - 1) {
+      const nextCenter = getCurrentRingCenter(segmentIndex + 1);
+      return currentCenter.lerp(nextCenter, segmentProgress);
+    }
+    
+    return currentCenter;
   }
 
   lerp(a, b, t) {
