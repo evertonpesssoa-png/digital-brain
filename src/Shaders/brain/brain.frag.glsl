@@ -9,6 +9,13 @@ uniform float uSpecularShininess;
 uniform float uRoughness;
 uniform vec3 uLightPosition;
 
+// Electric glow uniforms
+uniform float uTime;
+uniform vec3 uElectricColor;
+uniform float uElectricIntensity;
+uniform float uElectricSpeed;
+uniform float uElectricFrequency;
+
 varying vec3 vNormal;
 varying vec3 vViewPosition;
 varying vec3 vWorldPosition;
@@ -70,6 +77,32 @@ void main() {
     // Additional edge glow for that glossy wet look
     float edgeGlow = pow(fresnelValue, 3.0) * 0.3;
     color += vec3(1.0) * edgeGlow;
+    
+    // ELECTRIC GLOW EFFECT
+    // Create animated electric pulses along edges
+    float electricEdge = pow(fresnelValue, 1.5);
+    
+    // Add traveling waves for electric effect
+    float wave1 = sin(vWorldPosition.y * uElectricFrequency + uTime * uElectricSpeed) * 0.5 + 0.5;
+    float wave2 = sin(vWorldPosition.x * uElectricFrequency * 1.3 - uTime * uElectricSpeed * 0.8) * 0.5 + 0.5;
+    float wave3 = sin(vWorldPosition.z * uElectricFrequency * 0.7 + uTime * uElectricSpeed * 1.2) * 0.5 + 0.5;
+    
+    // Combine waves for complex electric pattern
+    float electricPulse = wave1 * 0.5 + wave2 * 0.3 + wave3 * 0.2;
+    electricPulse = pow(electricPulse, 2.0);
+    
+    // Sharp electric highlights
+    float electricHighlight = electricEdge * electricPulse;
+    electricHighlight = pow(electricHighlight, 0.8);
+    
+    // Add bright electric glow (this will bloom nicely)
+    vec3 electricGlow = uElectricColor * electricHighlight * uElectricIntensity;
+    
+    // Extra bright spots for that electric spark look
+    float sparkle = pow(electricHighlight, 3.0) * 2.0;
+    electricGlow += vec3(1.0, 0.9, 0.8) * sparkle;
+    
+    color += electricGlow;
     
     gl_FragColor = vec4(color, 1.0);
 }

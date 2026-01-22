@@ -53,6 +53,13 @@ export default class Brain {
 
         // Light position
         uLightPosition: { value: new THREE.Vector3(2.0, 3.0, 2.0) },
+
+        // Electric glow effect
+        uTime: { value: 0 },
+        uElectricColor: { value: new THREE.Color(0x8b5cf6) }, // Purple-blue
+        uElectricIntensity: { value: 2.5 },
+        uElectricSpeed: { value: 1.5 },
+        uElectricFrequency: { value: 8.0 },
       },
       side: THREE.FrontSide,
       depthWrite: true,
@@ -658,6 +665,57 @@ export default class Brain {
       false,
     );
 
+    // Electric glow controls
+    this.debug.add(
+      this.material.uniforms.uElectricColor,
+      'value',
+      {
+        color: true,
+        label: 'Electric Color',
+      },
+      'Brain',
+      true, // Theme control - COLOR
+    );
+
+    this.debug.add(
+      this.material.uniforms.uElectricIntensity,
+      'value',
+      {
+        min: 0.0,
+        max: 10.0,
+        step: 0.1,
+        label: 'Electric Intensity',
+      },
+      'Brain',
+      false,
+    );
+
+    this.debug.add(
+      this.material.uniforms.uElectricSpeed,
+      'value',
+      {
+        min: 0.0,
+        max: 5.0,
+        step: 0.1,
+        label: 'Electric Speed',
+      },
+      'Brain',
+      false,
+    );
+
+    this.debug.add(
+      this.material.uniforms.uElectricFrequency,
+      'value',
+      {
+        min: 1.0,
+        max: 20.0,
+        step: 0.5,
+        label: 'Electric Frequency',
+      },
+      'Brain',
+      false,
+    );
+
     if (this.game.renderer && this.game.renderer.rendererInstance) {
       const renderer = this.game.renderer.rendererInstance;
 
@@ -745,6 +803,11 @@ export default class Brain {
   }
 
   update() {
+    // Update brain material time for electric effect
+    if (this.material) {
+      this.material.uniforms.uTime.value += this.time.delta * 0.001;
+    }
+
     if (this.grooveParticlesMaterial) {
       this.grooveParticlesMaterial.uniforms.uTime.value +=
         this.time.delta * 0.001 * this.grooveAnimationSpeed;

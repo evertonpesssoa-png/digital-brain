@@ -25,7 +25,7 @@ export default class NeuralThreads {
     this.maxLength = 3.0;
     this.startRadiusMin = 0.35;
     this.startRadiusMax = 0.5;
-    this.opacity = 0.3;
+    this.opacity = 0.4;
     this.waveAmplitude = 0.12;
     this.waveFrequency = 3.8;
     this.clusterSpread = 0.1;
