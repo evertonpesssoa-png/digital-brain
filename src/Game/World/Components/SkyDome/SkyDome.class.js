@@ -12,7 +12,7 @@ export default class SkyDome {
         this.config = {
             speed: 5.2,
             opacity: 0.38,
-            tint: new THREE.Color(0xafdff2),
+            tint: new THREE.Color(0xb5aff2),
         };
 
         this.init();

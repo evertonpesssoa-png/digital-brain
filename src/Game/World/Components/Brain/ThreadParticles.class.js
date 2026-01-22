@@ -65,8 +65,8 @@ export default class ThreadParticles {
       uniforms: {
         uTime: { value: 0 },
         uSize: { value: this.particleSize },
-        uColor1: { value: new THREE.Color(0xd57759) },
-        uColor2: { value: new THREE.Color(0xc57637) },
+        uColor1: { value: new THREE.Color(0x7444ff) },
+        uColor2: { value: new THREE.Color(0xff89d0) },
         uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
         uTexture: { value: this.game.resources.items.particlesTexture },
       },

@@ -18,7 +18,7 @@ export class SparkleParticleSystem {
       animationSpeed: 0.5,
       visible: true,
       skyBlueColor: '#ffffff',
-      orangeColor: '#855a20',
+      orangeColor: '#895d0d',
     };
     
     this.init();

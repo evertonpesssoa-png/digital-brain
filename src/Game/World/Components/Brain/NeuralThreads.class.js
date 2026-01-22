@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import Game from '../../../Game.class';
 import MersenneTwister from 'mersennetwister';
 import ThreadParticles from './ThreadParticles.class';
+import Mouse from '../../../Input/Mouse.class';
 
 export default class NeuralThreads {
   constructor() {
@@ -11,11 +12,13 @@ export default class NeuralThreads {
     this.time = this.game.time;
 
     this.rng = new MersenneTwister(100);
+    this.mouse = new Mouse();
 
     this.threads = [];
+    this.clusters = [];
     this.clusterCount = 20;
     this.threadsPerCluster = 6;
-    this.threadSegments = 128;
+    this.threadSegments = 256;
     this.threadRadiusMin = 0.0003;
     this.threadRadiusMax = 0.003;
     this.minLength = 0.7;
@@ -26,6 +29,12 @@ export default class NeuralThreads {
     this.waveAmplitude = 0.09;
     this.waveFrequency = 3.8;
     this.clusterSpread = 0.1;
+
+    // Mouse repulsion settings
+    this.mouseRepulsionEnabled = true;
+    this.mouseRepulsionRadius = 0.35;
+    this.mouseRepulsionStrength = 0.08;
+    this.repulsionSmoothness = 0.15;
 
     this.createThreads();
     this.threadParticles = new ThreadParticles(this.threads);
@@ -39,6 +48,7 @@ export default class NeuralThreads {
       thread.material.dispose();
     });
     this.threads = [];
+    this.clusters = [];
 
     if (this.threadParticles) {
       this.threadParticles.dispose();
@@ -74,6 +84,14 @@ export default class NeuralThreads {
         this.waveAmplitude * (0.7 + this.rng.random() * 0.6);
       const clusterWavePhase2 = this.rng.random() * Math.PI * 2;
 
+      // Store cluster data
+      const cluster = {
+        center: new THREE.Vector3(clusterX, clusterY, clusterZ),
+        originalCenter: new THREE.Vector3(clusterX, clusterY, clusterZ),
+        currentOffset: new THREE.Vector3(0, 0, 0),
+        threads: [],
+      };
+
       for (let t = 0; t < this.threadsPerCluster; t++) {
         const thread = this.createSingleThread(
           clusterX,
@@ -87,9 +105,13 @@ export default class NeuralThreads {
           clusterWaveAmp,
           clusterWavePhase2,
         );
+        thread.clusterIndex = c;
         this.threads.push(thread);
+        cluster.threads.push(thread);
         this.scene.add(thread.mesh);
       }
+
+      this.clusters.push(cluster);
     }
 
     if (this.threadParticles) {
@@ -181,18 +203,19 @@ export default class NeuralThreads {
       this.threadRadiusMin +
       this.rng.random() * (this.threadRadiusMax - this.threadRadiusMin);
 
+    const tubeSegments = Math.max(64, Math.floor(segments * 0.75));
     const geometry = new THREE.TubeGeometry(
       curve,
-      Math.max(24, Math.floor(segments * 0.75)),
+      tubeSegments,
       threadRadius,
-      4,
+      8,
       false,
     );
 
     const threadOpacity = this.opacity * (0.6 + this.rng.random() * 0.4);
 
     const material = new THREE.MeshBasicMaterial({
-      color: 0xdbdbdb,
+      color: 0xb089ff,
       transparent: true,
       opacity: threadOpacity,
       side: THREE.DoubleSide,
@@ -203,17 +226,235 @@ export default class NeuralThreads {
 
     const mesh = new THREE.Mesh(geometry, material);
 
+    // Store original positions for deformation
+    const originalPositions = new Float32Array(geometry.attributes.position.array);
+
     return {
       mesh,
       geometry,
       material,
       curve,
+      points,
+      originalPositions,
+      tubeSegments,
       offset: this.rng.random(),
+      clusterIndex: -1,
     };
+  }
+
+  updateMouseRepulsion() {
+    if (!this.mouseRepulsionEnabled || !this.mouse.isActive) {
+      // Smoothly return to original positions
+      this.threads.forEach((thread) => {
+        this.deformThread(thread, null, 0);
+      });
+      return;
+    }
+
+    // Get the ray from camera through mouse
+    const ray = this.mouse.raycaster.ray;
+
+    // Update each thread individually
+    this.threads.forEach((thread) => {
+      this.deformThreadWithRay(thread, ray, 1.0);
+    });
+  }
+
+  deformThreadWithRay(thread, ray, intensity) {
+    const positions = thread.geometry.attributes.position;
+    const originalPositions = thread.originalPositions;
+    const tubeSegments = thread.tubeSegments;
+    const radialSegments = 8;
+    const verticesPerRing = radialSegments + 1;
+
+    // Early exit: check if thread center is near the ray
+    const threadCenter = thread.curve.getPointAt(0.5);
+    const closestToCenter = new THREE.Vector3();
+    ray.closestPointToPoint(threadCenter, closestToCenter);
+    const centerDistance = threadCenter.distanceTo(closestToCenter);
+    
+    // If thread center is far from ray, skip this thread
+    if (centerDistance > this.mouseRepulsionRadius * 2) {
+      return;
+    }
+
+    let hasChanged = false;
+
+    // Process each ring of vertices along the tube
+    for (let i = 0; i <= tubeSegments; i++) {
+      // Get the center point of this ring from the original curve
+      const t = i / tubeSegments;
+      const curvePoint = thread.curve.getPointAt(t);
+
+      let offset = new THREE.Vector3(0, 0, 0);
+
+      if (ray && intensity > 0) {
+        // Find closest point on ray to this vertex
+        const closestPoint = new THREE.Vector3();
+        ray.closestPointToPoint(curvePoint, closestPoint);
+        
+        // Calculate distance from vertex to ray
+        const distance = curvePoint.distanceTo(closestPoint);
+
+        if (distance < this.mouseRepulsionRadius) {
+          // Calculate repulsion direction (perpendicular to ray)
+          const repulsionDir = new THREE.Vector3()
+            .subVectors(curvePoint, closestPoint)
+            .normalize();
+
+          // Smooth falloff based on distance from ray
+          const falloff = Math.pow(1 - (distance / this.mouseRepulsionRadius), 2);
+          
+          // Distance along thread affects strength (middle deforms more)
+          const threadFalloff = Math.sin(t * Math.PI);
+          
+          const strength = this.mouseRepulsionStrength * falloff * threadFalloff * intensity;
+          offset = repulsionDir.multiplyScalar(strength);
+        }
+      }
+
+      // Apply offset to all vertices in this ring
+      for (let j = 0; j < verticesPerRing; j++) {
+        const vertexIndex = i * verticesPerRing + j;
+        const baseIndex = vertexIndex * 3;
+
+        // Lerp between current position and target position
+        const targetX = originalPositions[baseIndex] + offset.x;
+        const targetY = originalPositions[baseIndex + 1] + offset.y;
+        const targetZ = originalPositions[baseIndex + 2] + offset.z;
+
+        const deltaX = (targetX - positions.array[baseIndex]) * this.repulsionSmoothness;
+        const deltaY = (targetY - positions.array[baseIndex + 1]) * this.repulsionSmoothness;
+        const deltaZ = (targetZ - positions.array[baseIndex + 2]) * this.repulsionSmoothness;
+
+        if (Math.abs(deltaX) > 0.0001 || Math.abs(deltaY) > 0.0001 || Math.abs(deltaZ) > 0.0001) {
+          hasChanged = true;
+          positions.array[baseIndex] += deltaX;
+          positions.array[baseIndex + 1] += deltaY;
+          positions.array[baseIndex + 2] += deltaZ;
+        }
+      }
+    }
+
+    if (hasChanged) {
+      positions.needsUpdate = true;
+    }
+  }
+
+  deformThread(thread, mousePos, intensity) {
+    const positions = thread.geometry.attributes.position;
+    const originalPositions = thread.originalPositions;
+    const tubeSegments = thread.tubeSegments;
+    const radialSegments = 8;
+    const verticesPerRing = radialSegments + 1;
+
+    let hasChanged = false;
+
+    // Process each ring of vertices along the tube
+    for (let i = 0; i <= tubeSegments; i++) {
+      // Get the center point of this ring from the original curve
+      const t = i / tubeSegments;
+      const curvePoint = thread.curve.getPointAt(t);
+
+      let offset = new THREE.Vector3(0, 0, 0);
+
+      if (mousePos && intensity > 0) {
+        // Calculate distance from this point to mouse
+        const distance = curvePoint.distanceTo(mousePos);
+
+        if (distance < this.mouseRepulsionRadius) {
+          // Calculate repulsion
+          const repulsionDir = new THREE.Vector3()
+            .subVectors(curvePoint, mousePos)
+            .normalize();
+
+          // Smooth falloff
+          const falloff = Math.pow(1 - (distance / this.mouseRepulsionRadius), 2);
+          
+          // Distance along thread affects strength (middle deforms more)
+          const threadFalloff = Math.sin(t * Math.PI);
+          
+          const strength = this.mouseRepulsionStrength * falloff * threadFalloff * intensity;
+          offset = repulsionDir.multiplyScalar(strength);
+        }
+      }
+
+      // Apply offset to all vertices in this ring
+      for (let j = 0; j < verticesPerRing; j++) {
+        const vertexIndex = i * verticesPerRing + j;
+        const baseIndex = vertexIndex * 3;
+
+        // Lerp between current position and target position
+        const targetX = originalPositions[baseIndex] + offset.x;
+        const targetY = originalPositions[baseIndex + 1] + offset.y;
+        const targetZ = originalPositions[baseIndex + 2] + offset.z;
+
+        const deltaX = (targetX - positions.array[baseIndex]) * this.repulsionSmoothness;
+        const deltaY = (targetY - positions.array[baseIndex + 1]) * this.repulsionSmoothness;
+        const deltaZ = (targetZ - positions.array[baseIndex + 2]) * this.repulsionSmoothness;
+
+        if (Math.abs(deltaX) > 0.0001 || Math.abs(deltaY) > 0.0001 || Math.abs(deltaZ) > 0.0001) {
+          hasChanged = true;
+          positions.array[baseIndex] += deltaX;
+          positions.array[baseIndex + 1] += deltaY;
+          positions.array[baseIndex + 2] += deltaZ;
+        }
+      }
+    }
+
+    if (hasChanged) {
+      positions.needsUpdate = true;
+    }
   }
 
   setupDebug() {
     if (!this.debug) return;
+
+    // Mouse Repulsion Controls
+    this.debug.add(
+      this,
+      'mouseRepulsionEnabled',
+      {
+        label: 'Mouse Repulsion',
+      },
+      'Mouse Interaction',
+    );
+
+    this.debug.add(
+      this,
+      'mouseRepulsionRadius',
+      {
+        min: 0.1,
+        max: 2.0,
+        step: 0.05,
+        label: 'Repulsion Radius',
+      },
+      'Mouse Interaction',
+    );
+
+    this.debug.add(
+      this,
+      'mouseRepulsionStrength',
+      {
+        min: 0.0,
+        max: 0.5,
+        step: 0.01,
+        label: 'Repulsion Strength',
+      },
+      'Mouse Interaction',
+    );
+
+    this.debug.add(
+      this,
+      'repulsionSmoothness',
+      {
+        min: 0.01,
+        max: 0.3,
+        step: 0.01,
+        label: 'Smoothness',
+      },
+      'Mouse Interaction',
+    );
 
     if (this.threadParticles) {
       this.debug.add(
@@ -472,7 +713,7 @@ export default class NeuralThreads {
       'Neural Threads',
     );
 
-    const threadColor = { value: 0x5599cc };
+    const threadColor = { value: 0xb089ff };
     this.debug.add(
       threadColor,
       'value',
@@ -505,6 +746,8 @@ export default class NeuralThreads {
   }
 
   update() {
+    this.updateMouseRepulsion();
+    
     if (this.threadParticles) {
       this.threadParticles.update();
     }
@@ -517,9 +760,14 @@ export default class NeuralThreads {
       thread.material.dispose();
     });
     this.threads = [];
+    this.clusters = [];
 
     if (this.threadParticles) {
       this.threadParticles.dispose();
+    }
+
+    if (this.mouse) {
+      this.mouse.dispose();
     }
   }
 }

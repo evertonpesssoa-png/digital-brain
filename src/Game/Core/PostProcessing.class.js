@@ -24,7 +24,7 @@ export default class PostProcessing {
       maxblur: 0.02,
       vignetteOffset: 0.5,
       vignetteDarkness: 2.7,
-      vignetteColor: '#101a23',
+      vignetteColor: '#5900c2',
     };
 
     this.baseFocus = this.params.focus;
@@ -234,8 +234,6 @@ export default class PostProcessing {
     const ratioOverflow = this.camera.ratioOverflow;
     const additionalFocus = this.baseFocus * ratioOverflow * 0.65;
     const adjustedFocus = this.baseFocus + additionalFocus;
-
-    console.log('adjustedFocus', adjustedFocus);
     
     if (this.bokehPass) {
       this.bokehPass.uniforms.focus.value = adjustedFocus;

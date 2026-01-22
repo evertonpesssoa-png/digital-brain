@@ -7,7 +7,6 @@ import fragmentShaderGrooveParticles from '../../../../Shaders/particles/groove.
 import vertexShaderBrain from '../../../../Shaders/brain/brain.vert.glsl';
 import fragmentShaderBrain from '../../../../Shaders/brain/brain.frag.glsl';
 import NeuralThreads from './NeuralThreads.class';
-console.log(MATH);
 
 export default class Brain {
   constructor() {
@@ -41,8 +40,8 @@ export default class Brain {
       vertexShader: vertexShaderBrain,
       fragmentShader: fragmentShaderBrain,
       uniforms: {
-        uBaseColor: { value: new THREE.Color(0x3b535c) },
-        uFresnelColor: { value: new THREE.Color(0xa8b2b8) },
+        uBaseColor: { value: new THREE.Color(0x492469) },
+        uFresnelColor: { value: new THREE.Color(0xb3a1cf) },
         uFresnelPower: { value: 2.5 },
         uFresnelIntensity: { value: 1.2 },
       },
@@ -304,8 +303,8 @@ export default class Brain {
       uniforms: {
         uTime: { value: 0 },
         uSize: { value: 50.0 },
-        uColor1: { value: new THREE.Color(0xd8ac73) },
-        uColor2: { value: new THREE.Color(0x925d20) },
+        uColor1: { value: new THREE.Color(0xbf7644) },
+        uColor2: { value: new THREE.Color(0x897225) },
         uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
         uTexture: { value: this.game.resources.items.particlesTexture },
       },
