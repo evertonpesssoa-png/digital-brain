@@ -26,7 +26,7 @@ export default class NeuralThreads {
     this.startRadiusMin = 0.35;
     this.startRadiusMax = 0.5;
     this.opacity = 0.3;
-    this.waveAmplitude = 0.09;
+    this.waveAmplitude = 0.12;
     this.waveFrequency = 3.8;
     this.clusterSpread = 0.1;
 
@@ -41,6 +41,11 @@ export default class NeuralThreads {
     this.mouseRepulsionRadius = 0.35;
     this.mouseRepulsionStrength = 0.08;
     this.repulsionSmoothness = 0.15;
+
+    // Mouse glow settings
+    this.mouseGlowEnabled = true;
+    this.mouseGlowOpacity = 1.0;
+    this.glowTransitionSpeed = 0.1;
 
     // Performance optimization
     this.updateThrottle = 0;
@@ -280,6 +285,9 @@ export default class NeuralThreads {
       offset: this.rng.random(),
       clusterIndex: -1,
       needsUpdate: false,
+      baseOpacity: threadOpacity,
+      targetOpacity: threadOpacity,
+      currentOpacity: threadOpacity,
     };
   }
 
@@ -296,7 +304,7 @@ export default class NeuralThreads {
       // Smoothly return to original positions
       this.threads.forEach((thread) => {
         if (thread.needsUpdate) {
-          this.deformThread(thread, null, 0);
+          this.resetThreadToOriginal(thread);
         }
       });
       return;
@@ -330,10 +338,15 @@ export default class NeuralThreads {
       if (thread.needsUpdate) {
         this.resetThreadToOriginal(thread);
       }
+      // Reset glow
+      if (this.mouseGlowEnabled) {
+        thread.targetOpacity = thread.baseOpacity;
+      }
       return;
     }
 
     let hasChanged = false;
+    let maxInfluence = 0;
 
     // Process all rings to avoid zigzag
     for (let i = 0; i <= tubeSegments; i++) {
@@ -358,6 +371,9 @@ export default class NeuralThreads {
           
           const strength = this.mouseRepulsionStrength * falloff * threadFalloff * intensity;
           offset = repulsionDir.multiplyScalar(strength);
+          
+          // Track maximum influence for glow effect
+          maxInfluence = Math.max(maxInfluence, falloff);
         }
       }
 
@@ -386,6 +402,15 @@ export default class NeuralThreads {
           positions.array[baseIndex + 1] += deltaY;
           positions.array[baseIndex + 2] += deltaZ;
         }
+      }
+    }
+
+    // Update glow based on influence
+    if (this.mouseGlowEnabled) {
+      if (maxInfluence > 0) {
+        thread.targetOpacity = thread.baseOpacity + (this.mouseGlowOpacity - thread.baseOpacity) * maxInfluence;
+      } else {
+        thread.targetOpacity = thread.baseOpacity;
       }
     }
 
@@ -422,20 +447,13 @@ export default class NeuralThreads {
         const targetY = originalPositions[baseIndex + 1] + waveOffset.y;
         const targetZ = originalPositions[baseIndex + 2] + waveOffset.z;
         
-        const delta = (targetX - positions.array[baseIndex]) * this.repulsionSmoothness;
-        if (Math.abs(delta) > 0.0001) {
-          positions.array[baseIndex] += delta;
-          hasChanged = true;
-        }
-        
+        const deltaX = (targetX - positions.array[baseIndex]) * this.repulsionSmoothness;
         const deltaY = (targetY - positions.array[baseIndex + 1]) * this.repulsionSmoothness;
-        if (Math.abs(deltaY) > 0.0001) {
-          positions.array[baseIndex + 1] += deltaY;
-          hasChanged = true;
-        }
-        
         const deltaZ = (targetZ - positions.array[baseIndex + 2]) * this.repulsionSmoothness;
-        if (Math.abs(deltaZ) > 0.0001) {
+        
+        if (Math.abs(deltaX) > 0.0001 || Math.abs(deltaY) > 0.0001 || Math.abs(deltaZ) > 0.0001) {
+          positions.array[baseIndex] += deltaX;
+          positions.array[baseIndex + 1] += deltaY;
           positions.array[baseIndex + 2] += deltaZ;
           hasChanged = true;
         }
@@ -577,6 +595,42 @@ export default class NeuralThreads {
       },
       'Mouse Interaction',
       false, // Not a theme control
+    );
+
+    this.debug.add(
+      this,
+      'mouseGlowEnabled',
+      {
+        label: 'Mouse Glow Effect',
+      },
+      'Mouse Interaction',
+      false,
+    );
+
+    this.debug.add(
+      this,
+      'mouseGlowOpacity',
+      {
+        min: 0.0,
+        max: 1.0,
+        step: 0.05,
+        label: 'Glow Opacity',
+      },
+      'Mouse Interaction',
+      false,
+    );
+
+    this.debug.add(
+      this,
+      'glowTransitionSpeed',
+      {
+        min: 0.01,
+        max: 0.5,
+        step: 0.01,
+        label: 'Glow Transition Speed',
+      },
+      'Mouse Interaction',
+      false,
     );
 
     this.debug.add(
@@ -980,17 +1034,33 @@ export default class NeuralThreads {
     // First calculate wave offsets
     this.updateWaveAnimation();
     
+    // Apply wave animation to all threads not currently being repulsed
+    if (this.animationEnabled) {
+      this.applyWaveAnimation();
+    }
+    
     // Then apply mouse repulsion (which combines with wave offsets)
     this.updateMouseRepulsion();
     
-    // If mouse is not active and animation is enabled, apply wave animation directly
-    if (this.animationEnabled && !this.mouse.isActive) {
-      this.applyWaveAnimation();
+    // Update glow opacity
+    if (this.mouseGlowEnabled) {
+      this.updateGlowOpacity();
     }
     
     if (this.threadParticles) {
       this.threadParticles.update();
     }
+  }
+
+  updateGlowOpacity() {
+    this.threads.forEach((thread) => {
+      // Smoothly interpolate to target opacity
+      const delta = thread.targetOpacity - thread.currentOpacity;
+      if (Math.abs(delta) > 0.001) {
+        thread.currentOpacity += delta * this.glowTransitionSpeed;
+        thread.material.opacity = thread.currentOpacity;
+      }
+    });
   }
 
   applyWaveAnimation() {

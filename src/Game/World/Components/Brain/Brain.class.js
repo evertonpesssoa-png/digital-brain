@@ -312,8 +312,8 @@ export default class Brain {
       uniforms: {
         uTime: { value: 0 },
         uSize: { value: 50.0 },
-        uColor1: { value: new THREE.Color(0xbf7644) },
-        uColor2: { value: new THREE.Color(0x897225) },
+        uColor1: { value: new THREE.Color(0xff9b57) },
+        uColor2: { value: new THREE.Color(0xd5750f) },
         uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
         uTexture: { value: this.game.resources.items.particlesTexture },
       },
