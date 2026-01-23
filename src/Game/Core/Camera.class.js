@@ -34,12 +34,11 @@ export default class Camera {
   setOrbitControls() {
     this.controls = new OrbitControls(this.cameraInstance, this.canvas);
     this.controls.enableDamping = true;
-    this.controls.enablePan = true;
+    this.controls.enablePan = false;
     this.controls.enableZoom = true;
     this.controls.enableRotate = true;
     this.controls.maxDistance = this.baseMaxDistance;
     this.controls.minDistance = this.baseMinDistance;
-    this.controls.maxPolarAngle = Math.PI / 2;
     
     // Autorotate settings
     this.controls.autoRotate = true;
