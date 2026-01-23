@@ -16,10 +16,10 @@ void main() {
     vec4 projectedPosition = projectionMatrix * viewPosition;
 
     gl_Position = projectedPosition;
-    
+
     float pulse = sin(uTime * 2.0 + aRandom * 6.28) * 0.3 + 0.7;
     float sizeVariation = aSize * pulse;
-    
+
     gl_PointSize = uSize * sizeVariation * uPixelRatio;
     gl_PointSize *= (2.0 / -viewPosition.z);
     gl_PointSize = max(gl_PointSize, 1.0);

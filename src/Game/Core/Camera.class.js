@@ -39,14 +39,12 @@ export default class Camera {
     this.controls.enableRotate = true;
     this.controls.maxDistance = this.baseMaxDistance;
     this.controls.minDistance = this.baseMinDistance;
-    
-    // Autorotate settings
+
     this.controls.autoRotate = true;
     this.controls.autoRotateSpeed = 0.5;
 
     this.updateCameraForAspectRatio();
 
-    // Listen for reset events
     window.addEventListener('resetCamera', () => this.reset());
   }
 
@@ -57,7 +55,6 @@ export default class Camera {
   }
 
   reset() {
-    // Smoothly animate back to initial position
     const duration = 1000;
     const startPosition = this.cameraInstance.position.clone();
     const startTarget = this.controls.target.clone();
@@ -67,18 +64,17 @@ export default class Camera {
     const animate = () => {
       const elapsed = Date.now() - startTime;
       const progress = Math.min(elapsed / duration, 1);
-      
-      // Ease out cubic
+
       const eased = 1 - Math.pow(1 - progress, 3);
-      
+
       this.cameraInstance.position.lerpVectors(startPosition, this.initialCameraPosition, eased);
       this.controls.target.lerpVectors(startTarget, endTarget, eased);
-      
+
       if (progress < 1) {
         requestAnimationFrame(animate);
       }
     };
-    
+
     animate();
   }
 

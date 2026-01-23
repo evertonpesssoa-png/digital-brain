@@ -10,9 +10,6 @@ export default class World {
     this.scene = this.game.scene;
     this.isReady = false;
 
-    /**
-     * Scene objects
-     */
     this.scene.fog = new THREE.FogExp2(0x121316, 0.075);
   }
 

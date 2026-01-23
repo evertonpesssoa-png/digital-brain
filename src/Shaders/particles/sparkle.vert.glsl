@@ -12,7 +12,7 @@ varying float vColorMix;
 void main() {
   vColor = aColor;
   vColorMix = aRandom;
-  
+
   vec3 pos = position;
   pos.y += sin(uTime * 0.5 + aRandom * 10.0) * 0.1;
   pos.x += cos(uTime * 0.3 + aRandom * 8.0) * 0.05;

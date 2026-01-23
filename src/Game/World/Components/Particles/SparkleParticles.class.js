@@ -8,7 +8,7 @@ export class SparkleParticleSystem {
     this.scene = scene;
     this.game = Game.getInstance();
     this.debug = this.game.debug;
-    
+
     this.params = {
       count: 2000,
       size: 0.5,
@@ -20,7 +20,7 @@ export class SparkleParticleSystem {
       skyBlueColor: '#ffffff',
       orangeColor: '#895d0d',
     };
-    
+
     this.init();
     this.setupDebug();
   }
@@ -73,11 +73,11 @@ export class SparkleParticleSystem {
 
   createMaterial() {
     const particleTexture = this.game.resources.items.particlesTexture || null;
-    
+
     if (!particleTexture) {
       console.warn('Particle texture not loaded yet');
     }
-    
+
     this.material = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
@@ -104,7 +104,7 @@ export class SparkleParticleSystem {
   regenerateParticles() {
     this.scene.remove(this.sparkles);
     this.geometry.dispose();
-    
+
     this.createGeometry();
     this.sparkles.geometry = this.geometry;
     this.scene.add(this.sparkles);
@@ -123,7 +123,7 @@ export class SparkleParticleSystem {
         },
       },
       'Sparkle Particles',
-      false, // Not a theme control
+      false,
     );
 
     this.debug.add(
@@ -139,7 +139,7 @@ export class SparkleParticleSystem {
         },
       },
       'Sparkle Particles',
-      false, // Not a theme control
+      false,
     );
 
     this.debug.add(
@@ -155,7 +155,7 @@ export class SparkleParticleSystem {
         },
       },
       'Sparkle Particles',
-      false, // Not a theme control
+      false,
     );
 
     this.debug.add(
@@ -171,7 +171,7 @@ export class SparkleParticleSystem {
         },
       },
       'Sparkle Particles',
-      false, // Not a theme control
+      false,
     );
 
     this.debug.add(
@@ -187,7 +187,7 @@ export class SparkleParticleSystem {
         },
       },
       'Sparkle Particles',
-      false, // Not a theme control
+      false,
     );
 
     this.debug.add(
@@ -203,7 +203,7 @@ export class SparkleParticleSystem {
         },
       },
       'Sparkle Particles',
-      false, // Not a theme control
+      false,
     );
 
     this.debug.add(
@@ -216,7 +216,7 @@ export class SparkleParticleSystem {
         label: 'Animation Speed',
       },
       'Sparkle Particles',
-      false, // Not a theme control
+      false,
     );
 
     this.debug.add(
@@ -230,7 +230,7 @@ export class SparkleParticleSystem {
         },
       },
       'Sparkle Particles',
-      true, // Theme control - COLOR
+      true,
     );
 
     this.debug.add(
@@ -244,7 +244,7 @@ export class SparkleParticleSystem {
         },
       },
       'Sparkle Particles',
-      true, // Theme control - COLOR
+      true,
     );
   }
 }

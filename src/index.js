@@ -32,13 +32,13 @@ resources.on('progress', ({ id, itemsLoaded, itemsTotal, percent }) => {
 const addTerminalLine = (text) => {
   const terminalOutput = document.getElementById('terminal-output');
   const currentLine = terminalOutput.querySelector('.terminal-line:last-child');
-  
+
   if (currentLine) {
     const cursor = currentLine.querySelector('.terminal-cursor');
     if (cursor) cursor.remove();
     currentLine.classList.add('dim');
   }
-  
+
   const newLine = document.createElement('div');
   newLine.className = 'terminal-line';
   newLine.innerHTML = `<span class="terminal-prompt">></span><span id="current-status">${text}</span><span class="terminal-cursor"></span>`;
@@ -66,17 +66,17 @@ resources.on('loaded', async () => {
   addTerminalLine('building neural pathways...');
 
   const game = new Game(document.getElementById('three'), resources, isDebugMode);
-  
+
   let lastProgress = 50;
   let lastPhase = '';
-  
+
   await game.initialize((samplingProgress) => {
     const overallProgress = 50 + (samplingProgress * 0.5);
     lastProgress = overallProgress;
     progressBar.style.width = `${overallProgress.toFixed(1)}%`;
     progressPercent.textContent = `${overallProgress.toFixed(0).padStart(3, '0')}%`;
     progressText.textContent = 'INITIALIZING';
-    
+
     let phase = '';
     if (samplingProgress < 80) {
       phase = 'sampling';
@@ -103,23 +103,23 @@ resources.on('loaded', async () => {
     const startProgress = lastProgress;
     const duration = 400;
     const startTime = Date.now();
-    
+
     return new Promise(resolve => {
       const animate = () => {
         const elapsed = Date.now() - startTime;
         const progress = Math.min(elapsed / duration, 1);
-        
+
         const eased = 1 - Math.pow(1 - progress, 3);
         const currentProgress = startProgress + (100 - startProgress) * eased;
-        
+
         progressBar.style.width = `${currentProgress.toFixed(1)}%`;
         progressPercent.textContent = `${currentProgress.toFixed(0).padStart(3, '0')}%`;
         progressText.textContent = 'COMPLETE';
-        
+
         if (progress === 1) {
           addTerminalLine('system ready...! 🍻');
         }
-        
+
         if (progress < 1) {
           requestAnimationFrame(animate);
         } else {
@@ -129,48 +129,42 @@ resources.on('loaded', async () => {
       animate();
     });
   };
-  
+
   await animateToComplete();
-  
+
   if (isDebugMode) {
     console.log('✅ Game fully initialized and ready!');
   }
 
   await new Promise(resolve => setTimeout(resolve, 500));
-  
-  // Check if BGM is available
+
   const hasBGM = !!resources.items.bgm;
-  
-  // Add music selection to terminal
+
   addTerminalLine('');
   if (hasBGM) {
     addTerminalLine('audio input required...');
   }
-  
+
   await new Promise(resolve => setTimeout(resolve, 300));
-  
-  // Show music options in terminal
+
   showMusicOptions(hasBGM);
 });
 
 function showMusicOptions(hasBGM) {
   const terminalOutput = document.getElementById('terminal-output');
-  
-  // Remove cursor from last line
+
   const currentLine = terminalOutput.querySelector('.terminal-line:last-child');
   if (currentLine) {
     const cursor = currentLine.querySelector('.terminal-cursor');
     if (cursor) cursor.remove();
     currentLine.classList.add('dim');
   }
-  
-  // Add prompt line
+
   const promptLine = document.createElement('div');
   promptLine.className = 'terminal-line';
   promptLine.innerHTML = `<span class="terminal-prompt">></span><span>select experience mode:</span>`;
   terminalOutput.appendChild(promptLine);
-  
-  // Add options
+
   const optionsContainer = document.createElement('div');
   optionsContainer.id = 'music-options';
   optionsContainer.innerHTML = `
@@ -185,10 +179,10 @@ function showMusicOptions(hasBGM) {
     </div>
   `;
   terminalOutput.appendChild(optionsContainer);
-  
+
   let selectedIndex = hasBGM ? 0 : 1;
   const options = optionsContainer.querySelectorAll('.music-option:not(.disabled)');
-  
+
   const updateSelection = (index) => {
     options.forEach((opt, i) => {
       if (i === index) {
@@ -198,51 +192,45 @@ function showMusicOptions(hasBGM) {
       }
     });
   };
-  
+
   const selectOption = () => {
     const selected = options[selectedIndex];
     const value = selected.getAttribute('data-value');
-    
-    // Keep options visible but disable interaction
+
     options.forEach((opt, i) => {
       if (i !== selectedIndex) {
         opt.style.opacity = '0.3';
       }
     });
-    
-    // Add selection to terminal
+
     const selectionLine = document.createElement('div');
     selectionLine.className = 'terminal-line';
     selectionLine.innerHTML = `<span class="terminal-prompt">></span><span>launching ${value === 'with' ? 'with' : 'without'} audio...</span>`;
     terminalOutput.appendChild(selectionLine);
-    
-    // Start experience
+
     setTimeout(() => {
       const audioManager = AudioManager.getInstance();
       const withMusic = value === 'with' && hasBGM;
-      
+
       if (withMusic) {
         audioManager.fadeIn(2000);
       }
-      
-      // Update HUD music status
+
       const game = Game.getInstance();
       if (game && game.hud) {
         game.hud.setMusicPlaying(withMusic);
       }
-      
-      // Hide loader and show canvas
+
       const canvas = document.getElementById('three');
       loaderContainer.style.opacity = '0';
       canvas.style.opacity = '1';
-      
+
       setTimeout(() => {
         loaderContainer.style.display = 'none';
       }, 1000);
     }, 500);
   };
-  
-  // Keyboard controls
+
   const keyHandler = (e) => {
     if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
       e.preventDefault();
@@ -270,10 +258,9 @@ function showMusicOptions(hasBGM) {
       selectOption();
     }
   };
-  
+
   document.addEventListener('keydown', keyHandler);
-  
-  // Click handlers
+
   options.forEach((option, index) => {
     option.addEventListener('click', () => {
       selectedIndex = index;

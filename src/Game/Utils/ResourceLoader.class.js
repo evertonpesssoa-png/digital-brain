@@ -152,12 +152,11 @@ export default class ResourceLoader extends EventEmitter {
 
   loadFont(path, id) {
     const fontFace = new FontFace('Ailerons', `url(${path})`);
-    
+
     fontFace.load().then((loadedFont) => {
       document.fonts.add(loadedFont);
       this.items[id] = loadedFont;
-      
-      // Manually trigger progress since FontFace doesn't use THREE.LoadingManager
+
       this.loaded++;
       this.trigger('progress', {
         id: `${id} - ${path.split('/').pop()}`,
@@ -165,7 +164,7 @@ export default class ResourceLoader extends EventEmitter {
         itemsTotal: this.toLoad,
         percent: (this.loaded / this.toLoad) * 100,
       });
-      
+
       // Check if all assets are loaded
       if (this.loaded === this.toLoad) {
         this.manager.onLoad();
@@ -183,11 +182,10 @@ export default class ResourceLoader extends EventEmitter {
 
   loadAudio(path, id) {
     const audio = new Audio(path);
-    
+
     const onCanPlay = () => {
       this.items[id] = audio;
-      
-      // Manually trigger progress
+
       this.loaded++;
       this.trigger('progress', {
         id: `${id} - ${path.split('/').pop()}`,
@@ -195,17 +193,15 @@ export default class ResourceLoader extends EventEmitter {
         itemsTotal: this.toLoad,
         percent: (this.loaded / this.toLoad) * 100,
       });
-      
-      // Check if all assets are loaded
+
       if (this.loaded === this.toLoad) {
         this.manager.onLoad();
       }
-      
-      // Clean up
+
       audio.removeEventListener('canplaythrough', onCanPlay);
       audio.removeEventListener('error', onError);
     };
-    
+
     const onError = (error) => {
       console.error(`Failed to load audio: ${path}`, error);
       this.trigger('error', {
@@ -214,12 +210,11 @@ export default class ResourceLoader extends EventEmitter {
         itemsLoaded: this.loaded,
         itemsTotal: this.toLoad,
       });
-      
-      // Clean up
+
       audio.removeEventListener('canplaythrough', onCanPlay);
       audio.removeEventListener('error', onError);
     };
-    
+
     audio.addEventListener('canplaythrough', onCanPlay);
     audio.addEventListener('error', onError);
     audio.load();

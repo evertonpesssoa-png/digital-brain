@@ -13,12 +13,10 @@ export default class KeyboardControls {
   }
 
   handleKeyDown(event) {
-    // Toggle autorotate with 'R' key
     if (event.key === 'r' || event.key === 'R') {
       const isEnabled = this.game.camera.toggleAutoRotate();
-      // Optionally dispatch an event for UI updates
-      window.dispatchEvent(new CustomEvent('autoRotateToggled', { 
-        detail: { enabled: isEnabled } 
+      window.dispatchEvent(new CustomEvent('autoRotateToggled', {
+        detail: { enabled: isEnabled }
       }));
     }
   }

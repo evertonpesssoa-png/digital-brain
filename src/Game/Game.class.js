@@ -40,7 +40,6 @@ export default class Game {
     this.captureManager = new CaptureManager();
     this.isReady = false;
 
-    // FPS tracking with rolling average for smoother display
     this.frameCount = 0;
     this.lastFpsUpdate = Date.now();
     this.currentFps = 60;
@@ -57,20 +56,17 @@ export default class Game {
 
   async initialize(onProgress) {
     await this.world.initialize(onProgress);
-    
-    // Setup BGM if available
+
     if (this.resources.items.bgm) {
       this.audioManager.setBGM(this.resources.items.bgm);
     }
-    
-    // Auto-load saved theme if available
+
     this.loadSavedTheme();
-    
+
     this.isReady = true;
-    
-    // Start post-processing focus animation
+
     this.renderer.postProcessing.startFocusAnimation();
-    
+
     return this;
   }
 
@@ -78,24 +74,21 @@ export default class Game {
     try {
       const key = 'digital-brain-theme-default';
       const json = localStorage.getItem(key);
-      
+
       if (json) {
         const theme = JSON.parse(json);
         console.log('Loading saved theme...');
-        
-        // Import debug pane state
+
         if (theme.settings && this.debug && this.debug.pane) {
           this.debug.importState(theme.settings);
         }
 
-        // Import camera position
         if (theme.camera && this.camera && this.camera.cameraInstance) {
           const cam = this.camera.cameraInstance;
           cam.position.set(theme.camera.position.x, theme.camera.position.y, theme.camera.position.z);
           cam.rotation.set(theme.camera.rotation.x, theme.camera.rotation.y, theme.camera.rotation.z);
         }
 
-        // Import controls target
         if (theme.controlsTarget && this.camera && this.camera.controls) {
           this.camera.controls.target.set(
             theme.controlsTarget.x,
@@ -103,7 +96,7 @@ export default class Game {
             theme.controlsTarget.z
           );
         }
-        
+
         console.log('Theme loaded successfully');
       }
     } catch (error) {
@@ -129,7 +122,6 @@ export default class Game {
     this.world.update();
     this.renderer.update();
 
-    // Update FPS with rolling average for smoother display
     this.frameCount++;
     const now = Date.now();
     if (now - this.lastFpsUpdate >= 1000) {
@@ -137,19 +129,16 @@ export default class Game {
       this.frameCount = 0;
       this.lastFpsUpdate = now;
 
-      // Add to history
       this.fpsHistory.push(measuredFps);
       if (this.fpsHistory.length > this.fpsHistorySize) {
         this.fpsHistory.shift();
       }
 
-      // Calculate rolling average
       const sum = this.fpsHistory.reduce((a, b) => a + b, 0);
       this.currentFps = sum / this.fpsHistory.length;
     }
 
-    // Update HUD stats
-    const activity = Math.sin(this.time.elapsedTime * 0.5) * 50 + 50; // Simulated activity
+    const activity = Math.sin(this.time.elapsedTime * 0.5) * 50 + 50;
     const nodes = this.world.brain?.grooveParticlesCount || 0;
     this.hud.updateStats(this.currentFps, activity, nodes);
   }

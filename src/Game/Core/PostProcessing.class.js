@@ -33,7 +33,6 @@ export default class PostProcessing {
     this.baseVignetteOffset = this.params.vignetteOffset;
     this.baseVignetteDarkness = this.params.vignetteDarkness;
 
-    // Animation state
     this.animationTimeline = null;
     this.isAnimating = false;
     this.hasPlayedIntro = false;
@@ -244,7 +243,7 @@ export default class PostProcessing {
     );
   }
 
-  updateUniforms() {}
+  updateUniforms() { }
 
   updateBokehFocusForAspectRatio() {
     const ratioOverflow = this.camera.ratioOverflow;
@@ -296,24 +295,20 @@ export default class PostProcessing {
   playIntroAnimation() {
     this.hasPlayedIntro = true;
 
-    // Set initial almost full screen vignette - very low offset = almost black screen
     this.vignettePass.uniforms.offset.value = 0.01;
     this.vignettePass.uniforms.darkness.value = 2.1;
 
-    // Animate offset to base value (opening effect - very dark to normal)
     gsap.to(this.vignettePass.uniforms.offset, {
       value: this.baseVignetteOffset,
       duration: 3.0,
       ease: 'power2.out',
     });
 
-    // Animate darkness to base value
     gsap.to(this.vignettePass.uniforms.darkness, {
       value: this.baseVignetteDarkness,
       duration: 3.0,
       ease: 'power2.out',
       onComplete: () => {
-        // Start the continuous animation loop
         this.animateFocusShift();
       },
     });
@@ -328,7 +323,6 @@ export default class PostProcessing {
       this.animationTimeline.kill();
       this.animationTimeline = null;
     }
-    // Kill any pending delayed calls
     gsap.killTweensOf(this.animateFocusShift);
   }
 
@@ -338,15 +332,12 @@ export default class PostProcessing {
   animateFocusShift() {
     if (!this.isAnimating) return;
 
-    // Kill existing timeline if any
     if (this.animationTimeline) {
       this.animationTimeline.kill();
     }
 
-    // Create timeline for chaotic burst + return + wait
     this.animationTimeline = gsap.timeline({
       onComplete: () => {
-        // Random wait time before next burst (6-8 seconds)
         const waitTime = gsap.utils.random(6, 8);
         gsap.delayedCall(waitTime, () => {
           this.animateFocusShift();
@@ -354,15 +345,12 @@ export default class PostProcessing {
       },
     });
 
-    // Number of shifts in the burst (1.5-4 rapid shifts) - reduced for less chaos
     const burstCount = Math.floor(gsap.utils.random(1.5, 4));
     let currentTime = 0;
 
-    // Create rapid shifts
     for (let i = 0; i < burstCount; i++) {
-      const shiftDuration = gsap.utils.random(0.4, 0.9); // Slightly slower for smoother feel
+      const shiftDuration = gsap.utils.random(0.4, 0.9);
 
-      // More subtle random target values
       const targetFocus = this.adjustedFocus + gsap.utils.random(-0.8, 1.2);
       const targetVignetteOffset =
         this.baseVignetteOffset + gsap.utils.random(-0.15, 0.2);
@@ -373,11 +361,9 @@ export default class PostProcessing {
       const targetMaxBlur =
         this.params.maxblur + gsap.utils.random(-0.005, 0.01);
 
-      // Smoother easing options
       const eases = ['power1.inOut', 'power2.inOut', 'sine.inOut'];
       const randomEase = eases[Math.floor(Math.random() * eases.length)];
 
-      // Add chaotic shift to timeline
       this.animationTimeline.to(
         this.bokehPass.uniforms.focus,
         {
@@ -431,7 +417,6 @@ export default class PostProcessing {
       currentTime += shiftDuration;
     }
 
-    // After burst, smoothly return to original base values
     const returnDuration = gsap.utils.random(1.5, 2.5);
 
     this.animationTimeline.to(

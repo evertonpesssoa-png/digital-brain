@@ -3,7 +3,7 @@ export default class MusicMenu {
     this.onSelect = onSelect;
     this.hasBGM = hasBGM;
     this.container = null;
-    this.selectedIndex = hasBGM ? 0 : 1; // Default to "without music" if no BGM
+    this.selectedIndex = hasBGM ? 0 : 1;
     this.options = [
       { label: 'Explore with Music', value: true, disabled: !hasBGM },
       { label: 'Explore without Music', value: false }
@@ -218,7 +218,6 @@ export default class MusicMenu {
   }
 
   setupEventListeners() {
-    // Click handlers
     const optionElements = this.container.querySelectorAll('.music-option');
     optionElements.forEach((element, index) => {
       element.addEventListener('click', () => {
@@ -233,7 +232,6 @@ export default class MusicMenu {
       });
     });
 
-    // Keyboard handlers
     this.keydownHandler = (e) => {
       if (!this.isVisible) return;
 

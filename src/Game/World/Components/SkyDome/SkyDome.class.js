@@ -15,7 +15,6 @@ export default class SkyDome {
             tint: new THREE.Color(0x772599),
         };
 
-        // Cache uniform references for faster access
         this.uniforms = null;
 
         this.init();
@@ -40,16 +39,14 @@ export default class SkyDome {
         this.mesh = new THREE.Mesh(geometry, material);
         this.mesh.renderOrder = -100;
         this.mesh.matrixAutoUpdate = false;
-        this.mesh.updateMatrix(); // Update matrix once since auto-update is disabled
+        this.mesh.updateMatrix();
 
-        // Cache uniform references
         this.uniforms = material.uniforms;
 
         this.scene.add(this.mesh);
     }
 
     update(elapsedTime) {
-        // Direct uniform access without null check (mesh always exists after init)
         this.uniforms.uTime.value = elapsedTime * this.config.speed;
     }
 
@@ -67,41 +64,38 @@ export default class SkyDome {
         if (!this.game.debug) return;
 
         const debug = this.game.debug;
-        
-        // Add speed control
+
         debug.add(
             this.config,
             'speed',
             { min: 0, max: 2, step: 0.01, label: 'Animation Speed' },
             'Sky Dome',
-            false, // Not a theme control
+            false,
         );
 
-        // Add opacity control
         debug.add(
             this.config,
             'opacity',
-            { 
-                min: 0, 
-                max: 1, 
-                step: 0.01, 
+            {
+                min: 0,
+                max: 1,
+                step: 0.01,
                 label: 'Opacity',
                 onChange: (value) => this.setOpacity(value)
             },
             'Sky Dome',
-            false, // Not a theme control
+            false,
         );
 
-        // Add tint color control
         debug.add(
             this.config,
             'tint',
-            { 
+            {
                 label: 'Tint Color',
                 onChange: (value) => this.setTint(value)
             },
             'Sky Dome',
-            true, // Theme control - COLOR
+            true,
         );
     }
 

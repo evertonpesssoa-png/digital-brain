@@ -40,23 +40,19 @@ export default class Brain {
       vertexShader: vertexShaderBrain,
       fragmentShader: fragmentShaderBrain,
       uniforms: {
-        // Base colors
         uBaseColor: { value: new THREE.Color(0x492469) },
         uFresnelColor: { value: new THREE.Color(0xb3a1cf) },
         uFresnelPower: { value: 2.5 },
         uFresnelIntensity: { value: 1.2 },
 
-        // Specular for wet/slimy appearance
         uSpecularIntensity: { value: 0.6 },
         uSpecularShininess: { value: 32.0 },
         uRoughness: { value: 0.3 },
 
-        // Light position
         uLightPosition: { value: new THREE.Vector3(2.0, 3.0, 2.0) },
 
-        // Electric glow effect
         uTime: { value: 0 },
-        uElectricColor: { value: new THREE.Color(0x8b5cf6) }, // Purple-blue
+        uElectricColor: { value: new THREE.Color(0x8b5cf6) },
         uElectricIntensity: { value: 2.5 },
         uElectricSpeed: { value: 1.5 },
         uElectricFrequency: { value: 8.0 },
@@ -147,7 +143,6 @@ export default class Brain {
       return;
     }
 
-    // Build spatial index for red vertices only
     const posAttr = geometry.getAttribute('position');
     const redVertexData = [];
 
@@ -159,7 +154,6 @@ export default class Brain {
       });
     }
 
-    // Create a simple spatial hash grid
     const gridSize = 0.01;
     const spatialGrid = new Map();
 
@@ -170,7 +164,6 @@ export default class Brain {
       return `${x},${y},${z}`;
     };
 
-    // Populate grid with red vertices only
     for (const data of redVertexData) {
       const key = getGridKey(data.position);
       if (!spatialGrid.has(key)) {
@@ -204,7 +197,6 @@ export default class Brain {
       let closestDist = Infinity;
       let closestData = null;
 
-      // Check neighboring grid cells (3x3x3 = 27 cells)
       const searchRadius = 1;
       for (let dx = -searchRadius; dx <= searchRadius; dx++) {
         for (let dy = -searchRadius; dy <= searchRadius; dy++) {
@@ -396,7 +388,7 @@ export default class Brain {
           },
         },
         'Groove Particles',
-        false, // Not a theme control
+        false,
       );
 
       this.debug.add(
@@ -409,7 +401,7 @@ export default class Brain {
           label: 'Particle Size',
         },
         'Groove Particles',
-        false, // Not a theme control
+        false,
       );
 
       this.debug.add(
@@ -425,7 +417,7 @@ export default class Brain {
           },
         },
         'Groove Particles',
-        false, // Not a theme control
+        false,
       );
 
       this.debug.add(
@@ -436,7 +428,7 @@ export default class Brain {
           label: 'Color 1',
         },
         'Groove Particles',
-        true, // Theme control - COLOR
+        true,
       );
 
       this.debug.add(
@@ -447,7 +439,7 @@ export default class Brain {
           label: 'Color 2',
         },
         'Groove Particles',
-        true, // Theme control - COLOR
+        true,
       );
 
       this.debug.add(
@@ -460,7 +452,7 @@ export default class Brain {
           label: 'Animation Speed',
         },
         'Groove Particles',
-        false, // Not a theme control
+        false,
       );
 
       this.debug.add(
@@ -476,7 +468,7 @@ export default class Brain {
           },
         },
         'Groove Particles',
-        false, // Not a theme control
+        false,
       );
 
       const particleSettings = {
@@ -497,7 +489,7 @@ export default class Brain {
           },
         },
         'Groove Particles',
-        false, // Not a theme control
+        false,
       );
 
       this.debug.add(
@@ -511,7 +503,7 @@ export default class Brain {
           },
         },
         'Groove Particles',
-        false, // Not a theme control
+        false,
       );
 
       const blendingModes = {
@@ -533,7 +525,7 @@ export default class Brain {
           },
         },
         'Groove Particles',
-        false, // Not a theme control
+        false,
       );
     }
 
@@ -545,7 +537,7 @@ export default class Brain {
         label: 'Base Color',
       },
       'Brain',
-      true, // Theme control - COLOR
+      true,
     );
 
     this.debug.add(
@@ -556,7 +548,7 @@ export default class Brain {
         label: 'Fresnel/Rim Color',
       },
       'Brain',
-      true, // Theme control - COLOR
+      true,
     );
 
     this.debug.add(
@@ -569,7 +561,7 @@ export default class Brain {
         label: 'Fresnel Power',
       },
       'Brain',
-      false, // Not a theme control
+      false,
     );
 
     this.debug.add(
@@ -582,10 +574,9 @@ export default class Brain {
         label: 'Fresnel Intensity',
       },
       'Brain',
-      false, // Not a theme control
+      false,
     );
 
-    // Specular controls for wet look
     this.debug.add(
       this.material.uniforms.uSpecularIntensity,
       'value',
@@ -625,7 +616,6 @@ export default class Brain {
       false,
     );
 
-    // Light position controls
     this.debug.add(
       this.material.uniforms.uLightPosition.value,
       'x',
@@ -665,7 +655,6 @@ export default class Brain {
       false,
     );
 
-    // Electric glow controls
     this.debug.add(
       this.material.uniforms.uElectricColor,
       'value',
@@ -674,7 +663,7 @@ export default class Brain {
         label: 'Electric Color',
       },
       'Brain',
-      true, // Theme control - COLOR
+      true,
     );
 
     this.debug.add(
@@ -751,7 +740,7 @@ export default class Brain {
         },
       },
       'Brain',
-      false, // Not a theme control
+      false,
     );
 
     this.debug.add(
@@ -764,7 +753,7 @@ export default class Brain {
         },
       },
       'Brain',
-      false, // Not a theme control
+      false,
     );
 
     this.debug.add(
@@ -781,7 +770,7 @@ export default class Brain {
         },
       },
       'Brain',
-      false, // Not a theme control
+      false,
     );
 
     this.debug.add(
@@ -798,12 +787,11 @@ export default class Brain {
         },
       },
       'Brain',
-      false, // Not a theme control
+      false,
     );
   }
 
   update() {
-    // Update brain material time for electric effect
     if (this.material) {
       this.material.uniforms.uTime.value += this.time.delta * 0.001;
     }

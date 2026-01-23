@@ -56,50 +56,50 @@ export default class AudioManager {
 
   fadeIn(duration = 2000) {
     if (!this.bgm) return;
-    
+
     this.bgm.volume = 0;
     this.play();
-    
+
     const startTime = Date.now();
     const targetVolume = this.volume;
-    
+
     const fade = () => {
       const elapsed = Date.now() - startTime;
       const progress = Math.min(elapsed / duration, 1);
-      
+
       if (this.bgm) {
         this.bgm.volume = progress * targetVolume;
       }
-      
+
       if (progress < 1) {
         requestAnimationFrame(fade);
       }
     };
-    
+
     fade();
   }
 
   fadeOut(duration = 1000) {
     if (!this.bgm || !this.isPlaying) return;
-    
+
     const startTime = Date.now();
     const startVolume = this.bgm.volume;
-    
+
     const fade = () => {
       const elapsed = Date.now() - startTime;
       const progress = Math.min(elapsed / duration, 1);
-      
+
       if (this.bgm) {
         this.bgm.volume = startVolume * (1 - progress);
       }
-      
+
       if (progress >= 1) {
         this.stop();
       } else {
         requestAnimationFrame(fade);
       }
     };
-    
+
     fade();
   }
 

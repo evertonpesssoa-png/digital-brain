@@ -37,10 +37,8 @@ export default class CaptureManager {
       const renderer = this.game.renderer.rendererInstance;
       const postProcessing = this.game.renderer.postProcessing;
 
-      // Render one frame with post-processing at current resolution
       postProcessing.render();
 
-      // Get the data URL from the canvas exactly as it's currently rendered
       const mimeType = format === 'jpg' ? 'image/jpeg' : 'image/png';
       const dataUrl = renderer.domElement.toDataURL(mimeType, quality);
 
@@ -58,7 +56,7 @@ export default class CaptureManager {
    */
   async downloadImage(format = 'png', quality = 0.95) {
     const dataUrl = await this.captureImage(format, quality);
-    
+
     if (!dataUrl) {
       console.error('Failed to capture image');
       return false;
@@ -85,7 +83,6 @@ export default class CaptureManager {
       settings: {}
     };
 
-    // Get debug pane state if available
     if (this.game.debug && this.game.debug.pane) {
       try {
         theme.settings = this.game.debug.exportState();
@@ -94,7 +91,6 @@ export default class CaptureManager {
       }
     }
 
-    // Add camera position
     if (this.game.camera && this.game.camera.cameraInstance) {
       const cam = this.game.camera.cameraInstance;
       theme.camera = {
@@ -103,7 +99,6 @@ export default class CaptureManager {
       };
     }
 
-    // Add controls target if available
     if (this.game.camera && this.game.camera.controls) {
       const target = this.game.camera.controls.target;
       theme.controlsTarget = { x: target.x, y: target.y, z: target.z };
@@ -122,19 +117,16 @@ export default class CaptureManager {
     }
 
     try {
-      // Import debug pane state
       if (theme.settings && this.game.debug && this.game.debug.pane) {
         this.game.debug.importState(theme.settings);
       }
 
-      // Import camera position
       if (theme.camera && this.game.camera && this.game.camera.cameraInstance) {
         const cam = this.game.camera.cameraInstance;
         cam.position.set(theme.camera.position.x, theme.camera.position.y, theme.camera.position.z);
         cam.rotation.set(theme.camera.rotation.x, theme.camera.rotation.y, theme.camera.rotation.z);
       }
 
-      // Import controls target
       if (theme.controlsTarget && this.game.camera && this.game.camera.controls) {
         this.game.camera.controls.target.set(
           theme.controlsTarget.x,
@@ -214,7 +206,7 @@ export default class CaptureManager {
   saveThemeToStorage(name = 'default') {
     const theme = this.exportTheme();
     const key = `digital-brain-theme-${name}`;
-    
+
     try {
       localStorage.setItem(key, JSON.stringify(theme));
       return true;
@@ -229,7 +221,7 @@ export default class CaptureManager {
    */
   loadThemeFromStorage(name = 'default') {
     const key = `digital-brain-theme-${name}`;
-    
+
     try {
       const json = localStorage.getItem(key);
       if (!json) {

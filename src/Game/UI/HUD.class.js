@@ -12,7 +12,6 @@ export default class HUD {
     this.isMusicPlaying = false;
     this.isCaptureMenuVisible = false;
     this.isThemeMenuVisible = false;
-    // Detect platform for keyboard shortcuts
     this.isMac =
       /Mac|iPhone|iPad|iPod/.test(navigator.platform) ||
       /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -49,7 +48,6 @@ export default class HUD {
           color: #fff;
         }
 
-        /* Header Bar */
         #hud-header {
           position: absolute;
           top: 0;
@@ -132,7 +130,6 @@ export default class HUD {
           }
         }
 
-        /* Music Control */
         .music-control {
           cursor: pointer;
           transition: all 0.3s ease;
@@ -173,7 +170,6 @@ export default class HUD {
           transition: color 0.3s ease;
         }
 
-        /* Footer Bar */
         #hud-footer {
           position: absolute;
           bottom: 0;
@@ -258,7 +254,6 @@ export default class HUD {
           transform: translateX(2px);
         }
 
-        /* Action Buttons - Terminal Style */
         .hud-action-buttons {
           display: flex;
           gap: 16px;
@@ -317,7 +312,6 @@ export default class HUD {
           display: none;
         }
 
-        /* Info Panel - Terminal Style */
         #hud-info-panel {
           position: absolute;
           top: 50%;
@@ -445,7 +439,6 @@ export default class HUD {
           transform: translate(-50%, -50%) rotate(-45deg);
         }
 
-        /* Capture Menu - Terminal Style */
         #hud-capture-menu {
           position: absolute;
           top: 50%;
@@ -604,7 +597,6 @@ export default class HUD {
           color: rgba(255, 255, 255, 0.5);
         }
 
-        /* Theme Menu - Terminal Style */
         #hud-theme-menu {
           position: absolute;
           top: 50%;
@@ -627,7 +619,6 @@ export default class HUD {
           pointer-events: auto;
         }
 
-        /* Responsive */
         @media (max-width: 768px) {
           #hud-header,
           #hud-footer {
@@ -707,7 +698,6 @@ export default class HUD {
           }
         }
 
-        /* Mobile - Move header to bottom */
         @media (max-width: 468px) {
           #hud-header {
             top: auto;
@@ -761,9 +751,8 @@ export default class HUD {
           <span class="stat-label">FPS</span>
           <span class="stat-value" id="stat-fps">60</span>
         </div>
-        ${
-          this.hasBGM
-            ? `
+        ${this.hasBGM
+        ? `
         <div class="stat-item music-control" id="music-control" title="Toggle Music (${this.isMac ? '⌥M' : 'M'})">
           <div class="music-icon">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -774,8 +763,8 @@ export default class HUD {
           <span class="music-status" id="music-status">Music Off</span>
         </div>
         `
-            : ''
-        }
+        : ''
+      }
       </div>
     `;
     this.container.appendChild(header);
@@ -800,16 +789,15 @@ export default class HUD {
           <span class="control-key">${this.isMac ? '⌥ H' : 'H'}</span>
           <span>Help</span>
         </div>
-        ${
-          this.hasBGM
-            ? `
+        ${this.hasBGM
+        ? `
         <div class="control-item">
           <span class="control-key">${this.isMac ? '⌥ M' : 'M'}</span>
           <span>Music</span>
         </div>
         `
-            : ''
-        }
+        : ''
+      }
         <div class="control-item">
           <span class="control-key">${this.isMac ? '⌥ R' : 'R'}</span>
           <span>Auto-Rotate</span>
@@ -843,7 +831,6 @@ export default class HUD {
     `;
     this.container.appendChild(footer);
 
-    // Setup button click handlers
     const rotateBtn = document.getElementById('hud-rotate-btn');
     const captureBtn = document.getElementById('hud-capture-btn');
     const themeBtn = document.getElementById('hud-theme-btn');
@@ -852,10 +839,8 @@ export default class HUD {
     captureBtn?.addEventListener('click', () => this.toggleCaptureMenu());
     themeBtn?.addEventListener('click', () => this.toggleThemeMenu());
 
-    // Initialize auto-rotate button text (auto-rotate is enabled by default)
     this.updateAutoRotateUI(true);
 
-    // Info Panel
     const infoPanel = document.createElement('div');
     infoPanel.id = 'hud-info-panel';
     infoPanel.innerHTML = `
@@ -899,7 +884,6 @@ export default class HUD {
     this.container.appendChild(infoPanel);
     this.infoPanel = infoPanel;
 
-    // Capture Menu - Terminal Style
     const captureMenu = document.createElement('div');
     captureMenu.id = 'hud-capture-menu';
     captureMenu.innerHTML = `
@@ -930,7 +914,6 @@ export default class HUD {
     this.captureMenu = captureMenu;
     this.captureStatus = document.getElementById('capture-status');
 
-    // Theme Menu - Terminal Style
     const themeMenu = document.createElement('div');
     themeMenu.id = 'hud-theme-menu';
     themeMenu.innerHTML = `
@@ -972,15 +955,13 @@ export default class HUD {
   }
 
   setupEventListeners() {
-    // Platform-specific keyboard shortcuts
     document.addEventListener('keydown', (e) => {
-      // H or Alt+H for Help/Info (Alt only on Mac)
       const isHelpKey = this.isMac
         ? e.altKey && (e.key === 'h' || e.key === 'H' || e.code === 'KeyH')
         : !e.altKey &&
-          !e.ctrlKey &&
-          !e.metaKey &&
-          (e.key === 'h' || e.key === 'H');
+        !e.ctrlKey &&
+        !e.metaKey &&
+        (e.key === 'h' || e.key === 'H');
 
       if (isHelpKey) {
         e.preventDefault();
@@ -988,13 +969,12 @@ export default class HUD {
         return;
       }
 
-      // M or Alt+M for Music (Alt only on Mac)
       const isMusicKey = this.isMac
         ? e.altKey && (e.key === 'm' || e.key === 'M' || e.code === 'KeyM')
         : !e.altKey &&
-          !e.ctrlKey &&
-          !e.metaKey &&
-          (e.key === 'm' || e.key === 'M');
+        !e.ctrlKey &&
+        !e.metaKey &&
+        (e.key === 'm' || e.key === 'M');
 
       if (isMusicKey && this.hasBGM) {
         e.preventDefault();
@@ -1002,13 +982,12 @@ export default class HUD {
         return;
       }
 
-      // R or Alt+R for Auto-Rotate (Alt only on Mac)
       const isRotateKey = this.isMac
         ? e.altKey && (e.key === 'r' || e.key === 'R' || e.code === 'KeyR')
         : !e.altKey &&
-          !e.ctrlKey &&
-          !e.metaKey &&
-          (e.key === 'r' || e.key === 'R');
+        !e.ctrlKey &&
+        !e.metaKey &&
+        (e.key === 'r' || e.key === 'R');
 
       if (isRotateKey) {
         e.preventDefault();
@@ -1016,7 +995,6 @@ export default class HUD {
         return;
       }
 
-      // C for Capture
       if (
         !e.altKey &&
         !e.ctrlKey &&
@@ -1026,7 +1004,6 @@ export default class HUD {
         this.toggleCaptureMenu();
       }
 
-      // T for Theme
       if (
         !e.altKey &&
         !e.ctrlKey &&
@@ -1036,7 +1013,6 @@ export default class HUD {
         this.toggleThemeMenu();
       }
 
-      // Escape to close all
       if (e.key === 'Escape') {
         this.hideInfo();
         this.hideCaptureMenu();
@@ -1044,47 +1020,39 @@ export default class HUD {
       }
     });
 
-    // Listen for auto-rotate toggle events
     window.addEventListener('autoRotateToggled', (e) => {
       this.updateAutoRotateUI(e.detail.enabled);
     });
 
-    // Close button for info panel
     const closeBtn = this.infoPanel.querySelector('.info-close');
     closeBtn?.addEventListener('click', () => this.hideInfo());
 
-    // Click outside to close info panel
     this.infoPanel.addEventListener('click', (e) => {
       if (e.target === this.infoPanel) {
         this.hideInfo();
       }
     });
 
-    // Close button for capture menu
     const captureCloseBtn = this.captureMenu.querySelector(
       '.terminal-modal-close',
     );
     captureCloseBtn?.addEventListener('click', () => this.hideCaptureMenu());
 
-    // Click outside to close capture menu
     this.captureMenu.addEventListener('click', (e) => {
       if (e.target === this.captureMenu) {
         this.hideCaptureMenu();
       }
     });
 
-    // Close button for theme menu
     const themeCloseBtn = this.themeMenu.querySelector('.terminal-modal-close');
     themeCloseBtn?.addEventListener('click', () => this.hideThemeMenu());
 
-    // Click outside to close theme menu
     this.themeMenu.addEventListener('click', (e) => {
       if (e.target === this.themeMenu) {
         this.hideThemeMenu();
       }
     });
 
-    // Capture and theme menu buttons
     this.setupCaptureButtons();
     this.setupThemeButtons();
   }
