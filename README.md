@@ -4,6 +4,10 @@ Neural Network Visualization -> Particle System -> Depth of field -> Interactive
 
 An immersive 3D neural network experience featuring dynamic particle systems, glowing neural pathways, and atmospheric post-processing effects. Built with Three.js and custom GLSL shaders.
 
+<img src="./digital-brain-2026-01-23T05-21-50.png" width="100%">
+
+[Live](https://digital-brain-sk.vercel.app/)
+
 ## 🚀 Quick Start
 
 ```bash
