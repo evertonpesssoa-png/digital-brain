@@ -1,3 +1,5 @@
+import Game from '../Game.class';
+
 export default class HUD {
   constructor(audioManager = null, hasBGM = false) {
     this.audioManager = audioManager;
@@ -10,6 +12,8 @@ export default class HUD {
     this.isMusicPlaying = false;
     this.isCaptureMenuVisible = false;
     this.isThemeMenuVisible = false;
+    // Detect platform for keyboard shortcuts
+    this.isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform) || /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
     this.init();
   }
 
@@ -318,7 +322,7 @@ export default class HUD {
           left: 50%;
           transform: translate(-50%, -50%);
           padding: 0;
-          background: #160e27;
+          background: #070809;
           border: 1px solid rgba(255, 255, 255, 0.2);
           opacity: 0;
           pointer-events: none;
@@ -446,7 +450,7 @@ export default class HUD {
           left: 50%;
           transform: translate(-50%, -50%);
           padding: 0;
-          background: #160e27;
+          background: #070809;
           border: 1px solid rgba(255, 255, 255, 0.2);
           opacity: 0;
           pointer-events: none;
@@ -605,7 +609,7 @@ export default class HUD {
           left: 50%;
           transform: translate(-50%, -50%);
           padding: 0;
-          background: #160e27;
+          background: #070809;
           border: 1px solid rgba(255, 255, 255, 0.2);
           opacity: 0;
           pointer-events: none;
@@ -758,7 +762,7 @@ export default class HUD {
         ${
           this.hasBGM
             ? `
-        <div class="stat-item music-control" id="music-control" title="Toggle Music (M)">
+        <div class="stat-item music-control" id="music-control" title="Toggle Music (${this.isMac ? '⌥M' : 'M'})">
           <div class="music-icon">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path class="music-note" d="M9 18V5l12-2v13M9 18c0 1.657-1.343 3-3 3s-3-1.343-3-3 1.343-3 3-3 3 1.343 3 3zm12-5c0 1.657-1.343 3-3 3s-3-1.343-3-3 1.343-3 3-3 3 1.343 3 3z"/>
@@ -791,30 +795,29 @@ export default class HUD {
     footer.innerHTML = `
       <div id="hud-controls">
         <div class="control-item">
-          <span class="control-key">H</span>
+          <span class="control-key">${this.isMac ? '⌥ H' : 'H'}</span>
           <span>Help</span>
         </div>
         ${
           this.hasBGM
             ? `
         <div class="control-item">
-          <span class="control-key">M</span>
+          <span class="control-key">${this.isMac ? '⌥ M' : 'M'}</span>
           <span>Music</span>
         </div>
         `
             : ''
         }
         <div class="control-item">
-          <span class="control-key">Drag</span>
-          <span>Rotate</span>
-        </div>
-        <div class="control-item">
-          <span class="control-key">R</span>
+          <span class="control-key">${this.isMac ? '⌥ R' : 'R'}</span>
           <span>Auto-Rotate</span>
         </div>
       </div>
       <div style="display: flex; gap: 20px; align-items: center;">
         <div class="hud-action-buttons">
+          <button class="hud-action-btn" id="hud-rotate-btn" title="Toggle Auto-Rotate (${this.isMac ? '⌥R' : 'R'})">
+            <span id="rotate-btn-text">stop rotate</span>
+          </button>
           <button class="hud-action-btn" id="hud-capture-btn" title="Capture Image (C)">
             <span>capture</span>
           </button>
@@ -823,19 +826,32 @@ export default class HUD {
           </button>
         </div>
         <div id="hud-links">
-          <a href="https://github.com/SahilK-027/Digital-Brain" target="_blank" rel="noopener">GitHub</a>
-          <a href="https://x.com/SahilK027" target="_blank" rel="noopener">@SahilK027</a>
+          <a href="https://github.com/SahilK-027/Digital-Brain" target="_blank" rel="noopener">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+            </svg>
+          </a>
+          <a href="https://x.com/SahilK027" target="_blank" rel="noopener">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+            </svg>
+          </a>
         </div>
       </div>
     `;
     this.container.appendChild(footer);
 
     // Setup button click handlers
+    const rotateBtn = document.getElementById('hud-rotate-btn');
     const captureBtn = document.getElementById('hud-capture-btn');
     const themeBtn = document.getElementById('hud-theme-btn');
 
+    rotateBtn?.addEventListener('click', () => this.toggleAutoRotate());
     captureBtn?.addEventListener('click', () => this.toggleCaptureMenu());
     themeBtn?.addEventListener('click', () => this.toggleThemeMenu());
+
+    // Initialize auto-rotate button text (auto-rotate is enabled by default)
+    this.updateAutoRotateUI(true);
 
     // Info Panel
     const infoPanel = document.createElement('div');
@@ -898,21 +914,18 @@ export default class HUD {
           <span class="terminal-option-key">1</span>
           <span class="terminal-option-bracket">]</span>
           <span class="terminal-option-text">4K PNG wallpaper</span>
-          <span class="terminal-option-detail">3840×2160</span>
         </div>
         <div class="terminal-option" data-action="capture-4k-jpg">
           <span class="terminal-option-bracket">[</span>
           <span class="terminal-option-key">2</span>
           <span class="terminal-option-bracket">]</span>
           <span class="terminal-option-text">4K JPG wallpaper</span>
-          <span class="terminal-option-detail">3840×2160</span>
         </div>
         <div class="terminal-option" data-action="capture-hd-png">
           <span class="terminal-option-bracket">[</span>
           <span class="terminal-option-key">3</span>
           <span class="terminal-option-bracket">]</span>
           <span class="terminal-option-text">HD PNG</span>
-          <span class="terminal-option-detail">1920×1080</span>
         </div>
         <div class="terminal-status" id="capture-status"></div>
       </div>
@@ -963,25 +976,62 @@ export default class HUD {
   }
 
   setupEventListeners() {
-    // Toggle info with H key
+    // Platform-specific keyboard shortcuts
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'h' || e.key === 'H') {
+      // H or Alt+H for Help/Info (Alt only on Mac)
+      const isHelpKey = this.isMac 
+        ? (e.altKey && (e.key === 'h' || e.key === 'H' || e.code === 'KeyH'))
+        : (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'h' || e.key === 'H'));
+      
+      if (isHelpKey) {
+        e.preventDefault();
         this.toggleInfo();
+        return;
       }
-      if (e.key === 'c' || e.key === 'C') {
+      
+      // M or Alt+M for Music (Alt only on Mac)
+      const isMusicKey = this.isMac
+        ? (e.altKey && (e.key === 'm' || e.key === 'M' || e.code === 'KeyM'))
+        : (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'm' || e.key === 'M'));
+      
+      if (isMusicKey && this.hasBGM) {
+        e.preventDefault();
+        this.toggleMusic();
+        return;
+      }
+      
+      // R or Alt+R for Auto-Rotate (Alt only on Mac)
+      const isRotateKey = this.isMac
+        ? (e.altKey && (e.key === 'r' || e.key === 'R' || e.code === 'KeyR'))
+        : (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'r' || e.key === 'R'));
+      
+      if (isRotateKey) {
+        e.preventDefault();
+        this.toggleAutoRotate();
+        return;
+      }
+      
+      // C for Capture
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'c' || e.key === 'C')) {
         this.toggleCaptureMenu();
       }
-      if (e.key === 't' || e.key === 'T') {
+      
+      // T for Theme
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 't' || e.key === 'T')) {
         this.toggleThemeMenu();
       }
+      
+      // Escape to close all
       if (e.key === 'Escape') {
         this.hideInfo();
         this.hideCaptureMenu();
         this.hideThemeMenu();
       }
-      if ((e.key === 'm' || e.key === 'M') && this.hasBGM) {
-        this.toggleMusic();
-      }
+    });
+
+    // Listen for auto-rotate toggle events
+    window.addEventListener('autoRotateToggled', (e) => {
+      this.updateAutoRotateUI(e.detail.enabled);
     });
 
     // Close button for info panel
@@ -1068,6 +1118,23 @@ export default class HUD {
   setMusicPlaying(isPlaying) {
     this.isMusicPlaying = isPlaying;
     this.updateMusicUI(isPlaying);
+  }
+
+  toggleAutoRotate() {
+    const game = Game.getInstance();
+    if (game && game.camera) {
+      const isEnabled = game.camera.toggleAutoRotate();
+      this.updateAutoRotateUI(isEnabled);
+    }
+  }
+
+  updateAutoRotateUI(isEnabled) {
+    const rotateBtn = document.getElementById('hud-rotate-btn');
+    const rotateBtnText = document.getElementById('rotate-btn-text');
+    
+    if (rotateBtn && rotateBtnText) {
+      rotateBtnText.textContent = isEnabled ? 'stop rotate' : 'start rotate';
+    }
   }
 
   toggleInfo() {
@@ -1177,17 +1244,17 @@ export default class HUD {
     try {
       switch (action) {
         case 'capture-4k-png':
-          await captureManager.downloadImage('png', 0.95, 3840, 2160);
+          await captureManager.downloadImage('png', 0.95, '4k');
           this.showCaptureStatus('4k png wallpaper saved', false);
           break;
 
         case 'capture-4k-jpg':
-          await captureManager.downloadImage('jpg', 0.95, 3840, 2160);
+          await captureManager.downloadImage('jpg', 0.95, '4k');
           this.showCaptureStatus('4k jpg wallpaper saved', false);
           break;
 
         case 'capture-hd-png':
-          await captureManager.downloadImage('png', 0.95, 1920, 1080);
+          await captureManager.downloadImage('png', 0.95, 'hd');
           this.showCaptureStatus('hd png saved', false);
           break;
 

@@ -21,13 +21,12 @@ export default class CaptureManager {
   }
 
   /**
-   * Capture the current canvas as a 4K image with post-processing
+   * Capture the current canvas as a high-resolution image with post-processing
    * @param {string} format - 'png' or 'jpg'
    * @param {number} quality - 0.0 to 1.0 for jpg quality
-   * @param {number} width - Target width (default 3840 for 4K)
-   * @param {number} height - Target height (default 2160 for 4K)
+   * @param {string} resolution - 'native', '4k', 'hd' (default '4k')
    */
-  async captureImage(format = 'png', quality = 0.95, width = 3840, height = 2160) {
+  async captureImage(format = 'png', quality = 0.95, resolution = '4k') {
     if (this.isCapturing) {
       console.warn('Capture already in progress');
       return null;
@@ -45,6 +44,44 @@ export default class CaptureManager {
       const originalWidth = sizes.width;
       const originalHeight = sizes.height;
       const originalPixelRatio = sizes.pixelRatio;
+
+      // Calculate target dimensions based on current aspect ratio
+      const aspectRatio = originalWidth / originalHeight;
+      const isPortrait = aspectRatio < 1;
+      
+      let width, height;
+      
+      if (resolution === 'native') {
+        // Use current renderer size
+        width = originalWidth;
+        height = originalHeight;
+      } else if (resolution === '4k') {
+        // 4K resolution respecting aspect ratio
+        if (isPortrait) {
+          // Portrait: height is larger
+          height = 3840;
+          width = Math.round(height * aspectRatio);
+        } else {
+          // Landscape: width is larger
+          width = 3840;
+          height = Math.round(width / aspectRatio);
+        }
+      } else if (resolution === 'hd') {
+        // HD resolution respecting aspect ratio
+        if (isPortrait) {
+          // Portrait: height is larger
+          height = 1920;
+          width = Math.round(height * aspectRatio);
+        } else {
+          // Landscape: width is larger
+          width = 1920;
+          height = Math.round(width / aspectRatio);
+        }
+      } else {
+        // Fallback to 4K landscape
+        width = 3840;
+        height = 2160;
+      }
 
       // Temporarily update sizes
       sizes.width = width;
@@ -108,8 +145,8 @@ export default class CaptureManager {
   /**
    * Download the captured image
    */
-  async downloadImage(format = 'png', quality = 0.95, width = 3840, height = 2160) {
-    const dataUrl = await this.captureImage(format, quality, width, height);
+  async downloadImage(format = 'png', quality = 0.95, resolution = '4k') {
+    const dataUrl = await this.captureImage(format, quality, resolution);
     
     if (!dataUrl) {
       console.error('Failed to capture image');
@@ -117,7 +154,8 @@ export default class CaptureManager {
     }
 
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
-    const filename = `digital-brain-${timestamp}.${format}`;
+    const resolutionSuffix = resolution !== 'native' ? `-${resolution}` : '';
+    const filename = `digital-brain${resolutionSuffix}-${timestamp}.${format}`;
 
     const link = document.createElement('a');
     link.download = filename;
