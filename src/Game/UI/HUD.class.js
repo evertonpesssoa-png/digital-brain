@@ -13,7 +13,9 @@ export default class HUD {
     this.isCaptureMenuVisible = false;
     this.isThemeMenuVisible = false;
     // Detect platform for keyboard shortcuts
-    this.isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform) || /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
+    this.isMac =
+      /Mac|iPhone|iPad|iPod/.test(navigator.platform) ||
+      /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
     this.init();
   }
 
@@ -913,19 +915,13 @@ export default class HUD {
           <span class="terminal-option-bracket">[</span>
           <span class="terminal-option-key">1</span>
           <span class="terminal-option-bracket">]</span>
-          <span class="terminal-option-text">4K PNG wallpaper</span>
+          <span class="terminal-option-text">Renderer Output (.png)</span>
         </div>
         <div class="terminal-option" data-action="capture-4k-jpg">
           <span class="terminal-option-bracket">[</span>
           <span class="terminal-option-key">2</span>
           <span class="terminal-option-bracket">]</span>
-          <span class="terminal-option-text">4K JPG wallpaper</span>
-        </div>
-        <div class="terminal-option" data-action="capture-hd-png">
-          <span class="terminal-option-bracket">[</span>
-          <span class="terminal-option-key">3</span>
-          <span class="terminal-option-bracket">]</span>
-          <span class="terminal-option-text">HD PNG</span>
+          <span class="terminal-option-text">Renderer Output (.jpg)</span>
         </div>
         <div class="terminal-status" id="capture-status"></div>
       </div>
@@ -979,48 +975,67 @@ export default class HUD {
     // Platform-specific keyboard shortcuts
     document.addEventListener('keydown', (e) => {
       // H or Alt+H for Help/Info (Alt only on Mac)
-      const isHelpKey = this.isMac 
-        ? (e.altKey && (e.key === 'h' || e.key === 'H' || e.code === 'KeyH'))
-        : (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'h' || e.key === 'H'));
-      
+      const isHelpKey = this.isMac
+        ? e.altKey && (e.key === 'h' || e.key === 'H' || e.code === 'KeyH')
+        : !e.altKey &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          (e.key === 'h' || e.key === 'H');
+
       if (isHelpKey) {
         e.preventDefault();
         this.toggleInfo();
         return;
       }
-      
+
       // M or Alt+M for Music (Alt only on Mac)
       const isMusicKey = this.isMac
-        ? (e.altKey && (e.key === 'm' || e.key === 'M' || e.code === 'KeyM'))
-        : (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'm' || e.key === 'M'));
-      
+        ? e.altKey && (e.key === 'm' || e.key === 'M' || e.code === 'KeyM')
+        : !e.altKey &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          (e.key === 'm' || e.key === 'M');
+
       if (isMusicKey && this.hasBGM) {
         e.preventDefault();
         this.toggleMusic();
         return;
       }
-      
+
       // R or Alt+R for Auto-Rotate (Alt only on Mac)
       const isRotateKey = this.isMac
-        ? (e.altKey && (e.key === 'r' || e.key === 'R' || e.code === 'KeyR'))
-        : (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'r' || e.key === 'R'));
-      
+        ? e.altKey && (e.key === 'r' || e.key === 'R' || e.code === 'KeyR')
+        : !e.altKey &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          (e.key === 'r' || e.key === 'R');
+
       if (isRotateKey) {
         e.preventDefault();
         this.toggleAutoRotate();
         return;
       }
-      
+
       // C for Capture
-      if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'c' || e.key === 'C')) {
+      if (
+        !e.altKey &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        (e.key === 'c' || e.key === 'C')
+      ) {
         this.toggleCaptureMenu();
       }
-      
+
       // T for Theme
-      if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 't' || e.key === 'T')) {
+      if (
+        !e.altKey &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        (e.key === 't' || e.key === 'T')
+      ) {
         this.toggleThemeMenu();
       }
-      
+
       // Escape to close all
       if (e.key === 'Escape') {
         this.hideInfo();
@@ -1131,7 +1146,7 @@ export default class HUD {
   updateAutoRotateUI(isEnabled) {
     const rotateBtn = document.getElementById('hud-rotate-btn');
     const rotateBtnText = document.getElementById('rotate-btn-text');
-    
+
     if (rotateBtn && rotateBtnText) {
       rotateBtnText.textContent = isEnabled ? 'stop rotate' : 'start rotate';
     }
@@ -1203,8 +1218,6 @@ export default class HUD {
         this.handleCaptureAction('capture-4k-png');
       } else if (e.key === '2') {
         this.handleCaptureAction('capture-4k-jpg');
-      } else if (e.key === '3') {
-        this.handleCaptureAction('capture-hd-png');
       }
     });
   }
@@ -1245,17 +1258,12 @@ export default class HUD {
       switch (action) {
         case 'capture-4k-png':
           await captureManager.downloadImage('png', 0.95, '4k');
-          this.showCaptureStatus('4k png wallpaper saved', false);
+          this.showCaptureStatus('Rendered output saved in png format', false);
           break;
 
         case 'capture-4k-jpg':
           await captureManager.downloadImage('jpg', 0.95, '4k');
-          this.showCaptureStatus('4k jpg wallpaper saved', false);
-          break;
-
-        case 'capture-hd-png':
-          await captureManager.downloadImage('png', 0.95, 'hd');
-          this.showCaptureStatus('hd png saved', false);
+          this.showCaptureStatus('Rendered output saved in png format', false);
           break;
 
         default:
